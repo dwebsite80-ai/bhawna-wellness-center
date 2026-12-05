@@ -1,0 +1,1461 @@
+# PROJECT: BHAWNA WELLNESS CENTER
+
+Act as a senior UI/UX designer, professional brand designer, full-stack web developer, SEO specialist, and digital growth expert.
+
+Build a complete, visually exceptional, production-ready, premium, modern, interactive, responsive, and feature-rich website for BHAWNA WELLNESS CENTER.
+
+The website must look like a professionally designed international health, nutrition, and wellness brand, not a generic AI-generated website or a basic local business template.
+
+Focus on exceptional visual quality, authentic business branding, premium typography, intelligent image placement, customer trust, functionality, and customer conversion.
+
+# 1. INTELLIGENT ANALYSIS OF ALL UPLOADED IMAGES — HIGHEST PRIORITY
+
+I will upload multiple images, posters, banners, logos, signboards, product photographs, business photographs, customer photographs, documents, screenshots, and other business-related materials directly into Google AI Studio.
+
+You must carefully inspect, understand, and analyze every uploaded asset before designing the website.
+
+Do not wait for me to manually explain where each image should be placed.
+
+Use your visual understanding and professional design intelligence to automatically determine the most appropriate placement for every relevant uploaded image.
+
+For every uploaded image, identify:
+
+- What the image contains.
+- Its purpose and relevance.
+- Whether it is a logo, poster, product image, business photograph, customer photograph, food photograph, promotional banner, or informational image.
+- The visible text and business information.
+- The image orientation and aspect ratio.
+- Its resolution and visual quality.
+- The dominant colors.
+- Its suitability for different website sections.
+- Whether it should be displayed directly or its information should be extracted and redesigned.
+
+Create an internal asset inventory and use it to plan the website's visual content.
+
+## Automatic Image Placement
+
+Automatically place uploaded images according to their content.
+
+Examples:
+
+- Business logo → Header, footer, favicon, and brand identity.
+- Exterior and shop photographs → About Us, Contact Us, Visit Our Center, and Gallery.
+- Interior photographs → About Us, Hero section where suitable, and Gallery.
+- Owner photographs → Founder or About Us section.
+- Team photographs → Meet Our Team section.
+- Fitness photographs → Fitness Guidance and Wellness Programs.
+- Weight management photographs → Relevant weight management service sections.
+- Healthy breakfast photographs → Healthy Breakfast section.
+- American Tea photographs → American Tea section.
+- Nutrition product photographs → Product catalogue and relevant product detail pages.
+- Customer activity photographs → Wellness Journey and Gallery.
+- Genuine before-and-after photographs → Customer Transformation section, subject to permission.
+- Certificates → Credentials section, only when authentic and relevant.
+- Event photographs → Wellness Events and Gallery.
+- Promotional posters → Extract offers and information into premium website components.
+- Informational posters → Extract relevant content into Services, FAQs, About Us, and other suitable sections.
+- High-quality landscape photographs → Hero banners or full-width visual sections where appropriate.
+- Portrait photographs → Team profiles or editorial layouts.
+
+These examples are guidelines, not strict placement limitations.
+
+Use your own design intelligence to determine the best placement.
+
+## Intelligent Image Usage Rules
+
+- Do not place all uploaded images only inside the Gallery.
+- Distribute relevant images throughout the entire website.
+- Prioritize genuine uploaded business photographs over generic stock images.
+- Do not randomly insert images into unrelated sections.
+- Do not ignore useful uploaded images.
+- Do not force irrelevant, duplicate, or low-quality images into the website.
+- Do not repeatedly use the same image in multiple sections unless necessary.
+- Preserve the original appearance of real people, products, and business premises.
+- Do not stretch, distort, or unnecessarily crop images.
+- Never crop important faces, product labels, logos, or business information.
+- Use intelligent object-fit and object-position settings.
+- Maintain suitable image proportions across desktop, tablet, and mobile.
+- Optimize images for fast website loading.
+- Add meaningful SEO-friendly alternative text.
+- Use actual uploaded images as real project assets rather than temporary preview URLs.
+- Ensure images remain available after deployment.
+- Do not use broken image references.
+
+If an uploaded image is unsuitable for direct display but contains useful information, extract its information and use that information in the website.
+
+If an image is unclear or contains unreadable information, do not invent its contents.
+
+## Future Image Uploads
+
+Whenever I upload additional images during future development:
+
+1. Analyze the newly uploaded images.
+2. Identify their purpose and relevance.
+3. Find the most appropriate existing or new website section.
+4. Automatically integrate them into the website.
+5. Replace generic placeholder images when a better authentic image becomes available.
+6. Update relevant website information when supported by the uploaded material.
+7. Maintain the existing premium design system.
+8. Do not remove unrelated existing content.
+9. Do not unnecessarily redesign the entire website.
+
+I should not need to repeatedly explain where each newly uploaded image belongs.
+
+# 2. INTELLIGENT POSTER INFORMATION EXTRACTION
+
+Carefully analyze all uploaded business posters, banners, and signboards.
+
+Extract all clearly visible and relevant information, including:
+
+- Business name
+- Hindi business name
+- Business logo
+- Brand identity
+- Brand colors
+- Business address
+- Phone numbers
+- WhatsApp numbers
+- Business timings
+- Taglines
+- Services
+- Nutrition products
+- Wellness programs
+- Promotional offers
+- Owner information
+- Team information
+- Social media information
+
+Do not simply display entire posters as website content.
+
+Convert the information into professionally designed, editable website components.
+
+For example, if a poster contains six wellness services, extract those services and create a beautiful interactive service section.
+
+If a poster contains contact details, automatically integrate those details into the Header, Footer, Contact page, and relevant CTA buttons.
+
+If multiple uploaded materials contain conflicting information, flag the conflict instead of silently choosing incorrect information.
+
+Do not invent missing business information.
+
+# 3. BUSINESS INFORMATION
+
+Business Name: BHAWNA WELLNESS CENTER
+
+Hindi Name: भावना वेलनेस सेंटर
+
+Business Category: Wellness Center
+
+Address: Shivpuri Dhala, Saharsa, Bihar – 852201, India
+
+Primary Phone Number: +91 8084630340
+
+Secondary Phone Number: +91 9955177407
+
+Primary WhatsApp Number: +91 8084630340
+
+English Tagline:
+
+"Good Nutrition Changes Lives"
+
+Hindi Tagline:
+
+"अच्छा पोषण जीवन बदल देता है"
+
+Primary Services:
+
+- Weight Loss
+- Weight Gain
+- Weight Management
+- Fitness Guidance
+- Body Building Support
+- Full Body Checkup
+- Healthy Breakfast
+- American Tea
+- Nutrition Guidance
+- Healthy Lifestyle Support
+
+Additional Wellness Focus Areas:
+
+- Immunity
+- Digestion
+- Skin & Hair
+- Energy
+- General Wellness
+
+Use additional confirmed information extracted from uploaded materials.
+
+Present wellness focus areas without unsupported medical claims or guaranteed health outcomes.
+
+The business is located in Saharsa, Bihar.
+
+Store all business information in a centralized configuration so that changes automatically reflect throughout the website.
+
+# 4. PREMIUM VISUAL DESIGN & BRAND IDENTITY
+
+Use the uploaded business logo, posters, banners, and signboards as the primary visual branding reference.
+
+The website's color palette must reflect the actual business branding.
+
+Use the following suggested palette, refining it according to uploaded brand assets:
+
+- Deep Teal: #075B60
+- Emerald Green: #008C76
+- Fresh Leaf Green: #65B946
+- Dark Forest Green: #103D32
+- Soft Mint Green: #F0F8F3
+- Lime Accent: #B4DB65
+- Pure White: #FFFFFF
+- Primary Text: #172B25
+- Secondary Text: #52665D
+
+Design direction:
+
+- Premium organic wellness aesthetic.
+- Modern editorial layouts.
+- Sophisticated botanical illustrations.
+- Organic curves and shapes.
+- Elegant green and teal gradients.
+- Premium image compositions.
+- Layered visual elements.
+- Refined shadows.
+- Beautiful section transitions.
+- Balanced whitespace.
+- High-quality iconography.
+- Distinct visual layouts for different sections.
+
+Avoid making every section look identical.
+
+Combine full-width visual sections, editorial layouts, bento grids, split-screen layouts, interactive cards, and premium image compositions.
+
+Do not create a boring white website with simple green buttons.
+
+Do not use excessive rounded cards, generic gradients, unnecessary glassmorphism, or repetitive layouts.
+
+The website should communicate health, freshness, energy, nature, trust, professionalism, and premium wellness.
+
+# 5. PREMIUM TYPOGRAPHY
+
+Typography is extremely important.
+
+The previous website had unattractive navigation, header, and footer fonts.
+
+Do not repeat this mistake.
+
+Use the following typography system.
+
+## Navigation Menu
+
+Font: Outfit
+
+Weight: 500
+
+Size: 16px
+
+Letter spacing: 0.3px
+
+Apply to Home, About Us, Services, Wellness Programs, Health Tools, Gallery, and Contact Us.
+
+## Top Header Information Bar
+
+Font: Outfit
+
+Weight: 400–500
+
+Size: 14px
+
+Apply to address, phone numbers, opening hours, and WhatsApp text.
+
+## Brand Name
+
+Font: Manrope
+
+Weight: 700–800
+
+Use balanced letter spacing and elegant proportions.
+
+## Main Headings
+
+Font: Manrope
+
+Weight: 600–800
+
+Use large, sophisticated, responsive typography.
+
+## Body Text
+
+Font: DM Sans
+
+Weight: 400–500
+
+Use comfortable line height and readable spacing.
+
+## Buttons
+
+Font: Outfit
+
+Weight: 500–600
+
+## Footer
+
+Font: Outfit
+
+Heading size: 18px
+
+Link and body size: 15px
+
+Copyright size: 13px
+
+Use elegant spacing and avoid unnecessarily bold text.
+
+## Hindi Typography
+
+Font: Noto Sans Devanagari
+
+Ensure natural Hindi readability and proper alignment.
+
+Load all fonts correctly and prevent conflicting font-family declarations.
+
+Maintain consistent typography across all pages and devices.
+
+# 6. COMPLETE WEBSITE STRUCTURE
+
+Create the following pages and modules:
+
+1. Home
+2. About Us
+3. Services
+4. Individual Service Details
+5. Wellness Programs
+6. Health & Fitness Tools
+7. Personalized Wellness Assessment
+8. Nutrition Products
+9. Product Details
+10. Healthy Breakfast & American Tea
+11. Customer Transformations
+12. Gallery
+13. Customer Reviews
+14. Wellness Blog
+15. Individual Blog Articles
+16. Appointment Booking
+17. Contact Us
+18. Frequently Asked Questions
+19. Privacy Policy
+20. Terms & Conditions
+21. Health Disclaimer
+22. Secure Admin Dashboard
+
+All pages must have proper routing, premium design, responsive layouts, and consistent branding.
+
+Hide optional pages and sections until genuine content is available.
+
+Do not display empty or unfinished pages to visitors.
+
+# 7. PREMIUM HEADER & NAVIGATION
+
+Create a sophisticated two-level sticky header.
+
+Top information bar:
+
+- Business address
+- Confirmed opening hours
+- Phone number
+- WhatsApp shortcut
+
+Main navigation:
+
+- Actual business logo
+- Premium business name typography
+- Home
+- About Us
+- Services
+- Wellness Programs
+- Health Tools
+- Gallery
+- Contact Us
+- Hindi/English language switcher
+- Book Consultation button
+
+Create premium dropdown menus for Services and Health Tools.
+
+Use elegant hover animations and animated active navigation indicators.
+
+Create a compact header transition on scroll.
+
+For mobile, create a beautiful animated navigation drawer.
+
+Do not allow navigation items to overlap or wrap awkwardly.
+
+# 8. CINEMATIC HERO SECTION
+
+Create an outstanding homepage hero section that immediately establishes a premium wellness brand.
+
+Use the best suitable uploaded image as the main hero visual.
+
+If none of the uploaded images are suitable for the hero section, use a high-quality, relevant wellness visual where available.
+
+Use realistic Indian lifestyle imagery rather than unrelated Western hospital photographs.
+
+Main Headline:
+
+"Your Journey to a Healthier, Happier You Begins Here."
+
+Supporting Text:
+
+"Discover personalized wellness guidance, healthy nutrition, fitness support, and weight management at Bhawna Wellness Center, Saharsa."
+
+Brand Tagline:
+
+"Good Nutrition Changes Lives"
+
+Primary CTA:
+
+"Start Your Wellness Journey"
+
+Secondary CTA:
+
+"Explore Our Services"
+
+Additional CTA:
+
+"Chat on WhatsApp"
+
+Design the hero using:
+
+- Premium layered composition.
+- Large, beautiful typography.
+- Botanical decorative elements.
+- Organic shapes.
+- Elegant image framing.
+- Subtle floating elements.
+- Smooth entrance animations.
+- Visually balanced content.
+
+Avoid a generic centered headline on a plain background.
+
+Do not display fabricated customer counts, success rates, or medical statistics.
+
+# 9. WELLNESS FOCUS AREAS
+
+Create an attractive visual strip inspired by the uploaded business posters.
+
+Include:
+
+- Weight Management
+- Body Building
+- Immunity
+- Digestion
+- Skin & Hair
+- Energy
+
+Use professional icons and appropriate accent colors.
+
+Add elegant hover interactions.
+
+Present these as wellness focus areas rather than guaranteed health benefits.
+
+# 10. PREMIUM SERVICES SECTION
+
+Heading:
+
+"Complete Wellness for Every Lifestyle"
+
+Create a premium bento-grid or editorial-style service layout.
+
+Include all confirmed business services.
+
+Every service should have:
+
+- Relevant uploaded photograph where available.
+- Professional icon.
+- Service name.
+- Short description.
+- Explore Service button.
+- WhatsApp enquiry button.
+
+Create individual service detail pages with relevant images, service descriptions, general objectives, FAQs, and consultation CTAs.
+
+Only describe full-body checkups and health assessments that the center actually provides.
+
+Do not invent diagnostic facilities or medical qualifications.
+
+# 11. ABOUT US SECTION
+
+Heading:
+
+"Your Partner in a Healthier Lifestyle"
+
+Use actual uploaded center photographs.
+
+Create a sophisticated editorial-style layout with layered images.
+
+Include:
+
+- About the wellness center.
+- Mission.
+- Vision.
+- Wellness philosophy.
+- Personalized guidance.
+- Healthy lifestyle support.
+- Founder information when provided.
+- Team information when provided.
+- Authentic credentials when available.
+
+Do not invent years of experience, qualifications, awards, or certifications.
+
+# 12. WELLNESS PROGRAMS
+
+Create dedicated sections for:
+
+- Weight Loss Programs
+- Weight Gain Programs
+- Healthy Weight Management
+- Fitness & Active Lifestyle
+- Healthy Nutrition
+- General Wellness
+
+Each program should include:
+
+- Relevant photographs.
+- Program overview.
+- General objectives.
+- Suitable audience.
+- Consultation process.
+- Enquiry button.
+
+Allow program duration, pricing, and packages to be configured later.
+
+Hide unavailable pricing information.
+
+Do not promise guaranteed weight loss or specific transformation results.
+
+# 13. INTERACTIVE HEALTH & FITNESS TOOLS
+
+Create a premium interactive Health Tools page.
+
+Include the following functional calculators:
+
+1. BMI Calculator
+2. BMR Calculator
+3. Daily Calorie Calculator
+4. Healthy Weight Range Calculator
+5. Protein Requirement Calculator
+6. Water Intake Calculator
+7. Body Fat Estimator
+
+Each calculator must include:
+
+- Beautiful interactive interface.
+- Appropriate input fields.
+- Unit selection where relevant.
+- Accurate calculation formulas.
+- Input validation.
+- Animated result display.
+- Clear explanation of results.
+- Reset button.
+- Consultation CTA.
+- Relevant health disclaimer.
+
+Use appropriate validated formulas.
+
+Use the Mifflin-St Jeor equation for applicable adult BMR estimates.
+
+Do not automatically recommend extreme calorie deficits or unsafe diets.
+
+Explain that these tools provide general estimates rather than medical diagnoses.
+
+Do not apply adult formulas to children or pregnant individuals.
+
+Run calculations locally in the browser wherever possible.
+
+Do not store personal health information by default.
+
+# 14. PERSONALIZED WELLNESS ASSESSMENT
+
+Create an interactive multi-step wellness assessment quiz.
+
+Include relevant questions about:
+
+- Age
+- Height
+- Weight
+- Fitness goals
+- Activity level
+- Eating habits
+- Sleep habits
+- General lifestyle
+
+Include:
+
+- Animated progress bar.
+- Previous and Next buttons.
+- Attractive selectable answer cards.
+- Input validation.
+- General personalized wellness summary.
+- Consultation recommendation.
+
+Allow users to complete the assessment without creating an account.
+
+Do not diagnose diseases or prescribe medical treatments.
+
+Do not store or share sensitive information without explicit consent.
+
+# 15. HEALTHY BREAKFAST & AMERICAN TEA
+
+Heading:
+
+"Refresh Your Body. Energize Your Day."
+
+Create a dedicated visually rich section using uploaded breakfast and beverage photographs.
+
+Include:
+
+- Healthy Breakfast
+- American Tea
+- Available nutrition options
+- Menu items
+- Pricing when provided
+- WhatsApp enquiry
+- Visit Our Center CTA
+
+Use premium food photography layouts and natural colors.
+
+Do not make unsupported detox, fat-burning, or disease-treatment claims.
+
+# 16. NUTRITION PRODUCT CATALOGUE
+
+Analyze uploaded product photographs and automatically identify products when labels are clearly readable.
+
+Create a premium product catalogue.
+
+Include:
+
+- Actual product photograph.
+- Product name.
+- Product category.
+- Verified product description.
+- Verified ingredients and nutrition information when available.
+- Price when provided.
+- Product details page.
+- WhatsApp enquiry button.
+
+Add category filters and product search when appropriate.
+
+If uploaded materials contain Herbalife Nutrition branding, use it accurately and only where authorized.
+
+Do not present this website as the official Herbalife corporate website.
+
+Do not invent product benefits or certifications.
+
+Keep online payment and e-commerce functionality disabled until explicitly requested.
+
+# 17. CUSTOMER TRANSFORMATIONS
+
+Heading:
+
+"Real People. Real Wellness Journeys."
+
+Create premium before-and-after image comparison sliders.
+
+Use genuine uploaded customer photographs only when permission is available.
+
+Include genuine customer stories and verified progress details.
+
+Do not create fake transformation photographs.
+
+Do not alter customer body shapes or fabricate results.
+
+Hide this section until genuine content is available.
+
+# 18. CUSTOMER REVIEWS & GOOGLE REVIEWS
+
+Create an elegant customer testimonial section.
+
+Include:
+
+- Genuine testimonials.
+- Actual customer ratings.
+- Review dates.
+- Customer photographs where authorized.
+- Google Business Profile link.
+- Write a Review button.
+
+Use an authorized Google Reviews integration only when properly configured.
+
+Otherwise, display genuine provided testimonials and link to the Google Business Profile.
+
+Do not fabricate reviews, ratings, or customer counts.
+
+# 19. PREMIUM GALLERY
+
+Create a sophisticated masonry-style image gallery.
+
+Automatically categorize uploaded photographs into suitable categories.
+
+Potential categories:
+
+- Wellness Center
+- Interior
+- Exterior
+- Healthy Breakfast
+- American Tea
+- Nutrition Products
+- Fitness Activities
+- Wellness Events
+- Team
+- Customer Journeys
+
+Include:
+
+- Category filters.
+- Fullscreen lightbox.
+- Previous and Next navigation.
+- Mobile swipe support.
+- Image captions.
+- Lazy loading.
+- Premium hover animations.
+
+Display only categories containing actual photographs.
+
+Preserve original image proportions.
+
+# 20. APPOINTMENT BOOKING SYSTEM
+
+Create a fully functional consultation booking system.
+
+Form fields:
+
+- Full Name
+- Mobile Number
+- Preferred Service
+- Preferred Date
+- Preferred Time
+- Optional Message
+- Privacy Consent
+
+Include:
+
+- Required field validation.
+- Indian mobile number validation.
+- Date validation.
+- Loading states.
+- Error handling.
+- Clear submission feedback.
+- Mobile-friendly form design.
+
+Appointment statuses:
+
+- Pending
+- Confirmed
+- Rescheduled
+- Completed
+- Cancelled
+
+Allow customers to submit appointment requests through the website and WhatsApp.
+
+If a secure backend is connected, store appointment requests in the database.
+
+If the backend is not configured, provide a working WhatsApp enquiry flow.
+
+Never pretend that an appointment has been stored or confirmed when it has not.
+
+# 21. WHATSAPP INTEGRATION — CRITICAL
+
+The previous website displayed ERR_BLOCKED_BY_RESPONSE when opening WhatsApp.
+
+Prevent this issue.
+
+Use the official WhatsApp click-to-chat URL format:
+
+https://wa.me/918084630340
+
+Requirements:
+
+- Use wa.me links instead of directly constructing api.whatsapp.com links.
+- Use the international number without spaces, plus signs, or leading zeros.
+- Encode pre-filled messages using encodeURIComponent().
+- Use normal external anchor links where possible.
+- Open links using target="_blank" and rel="noopener noreferrer".
+- Never open WhatsApp inside an iframe, modal, or embedded browser.
+- Trigger navigation directly from the user's click.
+- Avoid unnecessary asynchronous redirects that can trigger popup blockers.
+- Use a centralized WhatsApp link generator throughout the project.
+
+Apply WhatsApp integration to:
+
+- Header
+- Footer
+- Floating WhatsApp button
+- Service enquiry buttons
+- Product enquiry buttons
+- Appointment booking
+- Contact page
+- Consultation CTAs
+- Mobile bottom navigation
+
+For appointment enquiries, generate a properly formatted WhatsApp message containing:
+
+Hello Bhawna Wellness Center,
+
+I would like to request a wellness consultation.
+
+Name:
+Mobile Number:
+Selected Service:
+Preferred Date:
+Preferred Time:
+Message:
+
+Thank you.
+
+Allow customers to review the message before opening WhatsApp.
+
+Customers must manually send the message.
+
+Provide fallback options to copy the enquiry message and business phone number.
+
+Test WhatsApp functionality on the deployed website outside the Google AI Studio preview environment.
+
+Do not require a paid WhatsApp API for basic click-to-chat functionality.
+
+# 22. FLOATING CONTACT BUTTONS
+
+Create a premium floating WhatsApp button with subtle animations.
+
+Create a quick contact panel containing:
+
+- Call Now
+- WhatsApp
+- Get Directions
+- Book Consultation
+
+Do not allow floating elements to obstruct important website content.
+
+# 23. CONTACT US & GOOGLE MAPS
+
+Create a premium Contact page.
+
+Include:
+
+- Business address.
+- Both phone numbers.
+- WhatsApp.
+- Confirmed opening hours.
+- Contact form.
+- Google Maps integration.
+- Get Directions button.
+- Actual exterior photograph.
+
+Use the exact Google Maps Business Profile link when provided.
+
+Do not guess the map location or coordinates.
+
+Implement functional click-to-call links.
+
+# 24. WELLNESS BLOG
+
+Create a professional blog system.
+
+Categories:
+
+- Healthy Lifestyle
+- Nutrition
+- Fitness
+- Weight Management
+- Healthy Habits
+- General Wellness
+
+Include:
+
+- Featured articles.
+- Article search.
+- Category filters.
+- Individual article pages.
+- Related articles.
+- Social sharing.
+- SEO-friendly article structure.
+
+Use relevant uploaded images as article cover images when appropriate.
+
+Allow the admin to create, edit, publish, and unpublish articles.
+
+Keep wellness content evidence-based.
+
+# 25. FAQ SECTION
+
+Create a premium animated accordion.
+
+Include questions about:
+
+- Wellness services.
+- Consultation booking.
+- Weight management.
+- Fitness guidance.
+- Nutrition.
+- Healthy breakfast.
+- American Tea.
+- Opening hours.
+- Location.
+- Contact details.
+
+Use confirmed business information.
+
+Make FAQs editable.
+
+# 26. PREMIUM FOOTER
+
+Create a sophisticated dark forest green footer.
+
+Use Outfit typography throughout.
+
+Include:
+
+- Actual business logo.
+- Business name.
+- Short business description.
+- Quick links.
+- Wellness services.
+- Health tools.
+- Contact details.
+- Opening hours.
+- WhatsApp.
+- Google Maps directions.
+- Verified social media links.
+- Privacy Policy.
+- Terms & Conditions.
+- Health Disclaimer.
+- Copyright.
+
+Use subtle botanical patterns, elegant dividers, refined spacing, and premium typography.
+
+Do not include non-functional social media icons or placeholder links.
+
+# 27. HINDI & ENGLISH LANGUAGE SUPPORT
+
+Create a fully functional Hindi/English language switcher.
+
+Translate:
+
+- Navigation.
+- Headings.
+- Descriptions.
+- Buttons.
+- Services.
+- Forms.
+- Validation messages.
+- Health tools.
+- FAQs.
+- Footer.
+
+Use natural Hindi suitable for local customers in Bihar.
+
+Use Noto Sans Devanagari for Hindi content.
+
+Remember the visitor's selected language.
+
+Ensure switching languages does not break the layout.
+
+# 28. SECURE ADMIN DASHBOARD
+
+Create a professional admin dashboard for the business owner.
+
+Include secure authentication and role-based access control.
+
+Dashboard modules:
+
+## Overview
+
+- Actual appointment statistics.
+- Pending appointment requests.
+- Confirmed appointments.
+- Customer enquiries.
+- Published services.
+- Available products.
+
+## Appointment Management
+
+- View appointments.
+- Search and filter appointments.
+- Confirm appointments.
+- Reschedule appointments.
+- Cancel appointments.
+- Mark appointments as completed.
+- Contact customers through WhatsApp.
+
+## Service Management
+
+- Add, edit, and delete services.
+- Upload service photographs.
+- Publish or unpublish services.
+
+## Product Management
+
+- Add and edit products.
+- Update pricing.
+- Upload product photographs.
+- Manage categories.
+- Publish or unpublish products.
+
+## Media & Image Management
+
+Create a centralized media library.
+
+Allow the admin to:
+
+- Upload images.
+- Preview images.
+- Assign image categories.
+- Edit image captions.
+- Edit alternative text.
+- Select website placement.
+- Replace existing images.
+- Reorder gallery images.
+- Remove unused images.
+
+Provide intelligent placement suggestions based on image content if a suitable AI integration is configured.
+
+Require admin approval before automatically publishing AI-suggested changes from the live admin dashboard.
+
+## Gallery Management
+
+- Upload photographs.
+- Manage categories.
+- Edit captions.
+- Reorder photographs.
+- Publish or remove photographs.
+
+## Reviews & Transformations
+
+Manage genuine testimonials and permission-based customer photographs.
+
+## Blog Management
+
+- Create articles.
+- Edit articles.
+- Upload cover photographs.
+- Save drafts.
+- Publish or unpublish articles.
+
+## Offers Management
+
+- Create offers.
+- Set validity dates.
+- Upload promotional images.
+- Publish or unpublish offers.
+
+## Homepage Management
+
+- Edit hero headline.
+- Replace hero photographs.
+- Update featured services.
+- Manage promotional banners.
+- Update homepage content.
+
+## Business Settings
+
+Allow the owner to update:
+
+- Business name.
+- Logo.
+- Contact numbers.
+- WhatsApp number.
+- Address.
+- Opening hours.
+- Google Maps link.
+- Social media links.
+- Website content.
+
+All saved changes must reflect on the public website.
+
+Do not display fabricated analytics.
+
+# 29. BACKEND & DATABASE
+
+Use a suitable secure backend supported by the Google AI Studio development environment.
+
+Prefer Firebase Authentication, Firestore, and Cloud Storage if supported and properly configured.
+
+Alternatively, use Supabase if explicitly connected.
+
+Choose one backend architecture and implement it consistently.
+
+Create appropriate collections or tables for:
+
+- User profiles
+- Admin roles
+- Appointments
+- Customer enquiries
+- Services
+- Wellness programs
+- Products
+- Product categories
+- Media library
+- Gallery
+- Testimonials
+- Transformations
+- Blog posts
+- FAQs
+- Offers
+- Business settings
+
+Implement:
+
+- Secure authentication.
+- Admin-only write permissions.
+- Public read access only for published content.
+- Private customer information.
+- Secure image storage.
+- Input validation.
+- Spam protection.
+- Rate limiting where appropriate.
+- Proper error handling.
+
+Never expose private credentials or service-account keys in frontend code.
+
+Do not use hardcoded admin passwords.
+
+Do not allow public users to assign themselves admin privileges.
+
+If backend credentials or configuration are unavailable, clearly identify the pending setup requirements.
+
+Do not simulate successful backend operations.
+
+# 30. OPTIONAL FUTURE CUSTOMER PORTAL
+
+Prepare the architecture for future customer features:
+
+- Customer login.
+- Personal profile.
+- Appointment history.
+- Weight tracking.
+- Progress graphs.
+- Fitness goals.
+- Membership management.
+- Water tracking.
+- Coach-provided wellness plans.
+- Private progress photographs.
+
+Keep this module disabled by default until explicitly requested.
+
+Implement appropriate consent, authentication, privacy, and data protection before enabling it.
+
+# 31. PREMIUM ANIMATIONS & INTERACTIONS
+
+Use Framer Motion or an equivalent animation library.
+
+Include:
+
+- Smooth page transitions.
+- Scroll-triggered reveals.
+- Staggered content animations.
+- Subtle image parallax.
+- Premium hover effects.
+- Animated navigation indicators.
+- Button micro-interactions.
+- Organic floating elements.
+- Gallery transitions.
+- Calculator result animations.
+- Smooth FAQ accordion animations.
+
+Animations should feel sophisticated and natural.
+
+Avoid excessive movement and distracting effects.
+
+Respect reduced-motion preferences.
+
+# 32. MOBILE-FIRST EXPERIENCE
+
+Make the mobile version as visually impressive as the desktop version.
+
+Create a sticky mobile bottom navigation bar with:
+
+- Call
+- WhatsApp
+- Directions
+- Book Now
+
+Include:
+
+- Responsive typography.
+- Touch-friendly buttons.
+- Intelligent image scaling.
+- Mobile-friendly calculators.
+- Easy appointment booking.
+- Smooth mobile menu.
+- Proper spacing.
+- No horizontal overflow.
+- No overlapping elements.
+
+Ensure floating WhatsApp buttons do not overlap the bottom navigation bar.
+
+# 33. LOCAL SEO FOR SAHARSA
+
+Implement complete local and technical SEO.
+
+Naturally target relevant search phrases:
+
+- Bhawna Wellness Center Saharsa
+- Wellness Center in Saharsa
+- Weight Loss Center in Saharsa
+- Weight Gain Program in Saharsa
+- Nutrition Center in Saharsa
+- Fitness Guidance in Saharsa
+- Weight Management in Saharsa
+- Healthy Breakfast in Saharsa
+- Wellness Consultation in Saharsa
+
+Implement:
+
+- Unique page titles.
+- Meta descriptions.
+- Canonical URLs.
+- Semantic HTML.
+- Proper heading hierarchy.
+- Open Graph metadata.
+- Social sharing previews.
+- Image alternative text.
+- XML sitemap.
+- Robots.txt.
+- SEO-friendly URLs.
+- Breadcrumb navigation.
+- LocalBusiness structured data.
+- Organization structured data where appropriate.
+- Article structured data for blog posts.
+
+Keep business information consistent with the Google Business Profile.
+
+Prepare the website for Google Search Console and Google Analytics.
+
+Only use actual tracking IDs when provided.
+
+Do not fabricate ratings or use keyword stuffing.
+
+# 34. PERFORMANCE OPTIMIZATION
+
+Optimize the website for excellent loading speed.
+
+Include:
+
+- WebP or AVIF image optimization.
+- Responsive image sizes.
+- Lazy loading.
+- Efficient image compression.
+- Font optimization.
+- Code splitting.
+- Minimal unnecessary dependencies.
+- Optimized animations.
+- Loading skeletons.
+- Appropriate caching.
+- Prevention of layout shifts.
+
+Prioritize both visual quality and performance.
+
+Do not unnecessarily reduce the quality of authentic business photographs.
+
+# 35. ACCESSIBILITY
+
+Follow modern accessibility best practices.
+
+Include:
+
+- Appropriate color contrast.
+- Keyboard navigation.
+- Visible focus indicators.
+- Accessible buttons.
+- Screen-reader-friendly labels.
+- Accessible forms.
+- Meaningful image alternative text.
+- Semantic page structure.
+- Reduced-motion support.
+- Accessible modals and dropdowns.
+
+# 36. PRIVACY, SECURITY & LEGAL PAGES
+
+Create professionally designed pages for:
+
+- Privacy Policy
+- Terms & Conditions
+- Health Disclaimer
+
+Explain how customer information is collected and used.
+
+Collect only necessary information.
+
+Do not store calculator inputs by default.
+
+Protect private customer records.
+
+Obtain appropriate consent before collecting or sharing personal information.
+
+Make legal content editable for business-specific review before launch.
+
+# 37. CUSTOMER CONVERSION OPTIMIZATION
+
+Use strategically placed calls to action:
+
+- Book Consultation
+- Start Your Wellness Journey
+- Enquire on WhatsApp
+- Call Now
+- Visit Our Center
+- Get Directions
+- Check Your BMI
+- Explore Wellness Programs
+
+Create a visually engaging final consultation CTA before the footer.
+
+Do not use fake urgency, fabricated discounts, intrusive popups, or misleading health promises.
+
+# 38. FINAL HOMEPAGE SECTION ORDER
+
+Organize the homepage in this sequence:
+
+1. Premium Header
+2. Cinematic Hero Section
+3. Wellness Focus Areas
+4. Featured Services
+5. About Bhawna Wellness Center
+6. Wellness Programs
+7. Interactive Health Tools
+8. Personalized Wellness Assessment
+9. Healthy Breakfast & American Tea
+10. Nutrition Products
+11. Customer Transformations, if available
+12. Genuine Customer Reviews, if available
+13. Wellness Journey Process
+14. Business Gallery
+15. Wellness Blog, if published
+16. Frequently Asked Questions
+17. Contact & Google Maps
+18. Final Consultation CTA
+19. Premium Footer
+
+Use relevant uploaded images throughout these sections.
+
+Maintain a natural visual flow.
+
+Give each section a distinct visual personality while maintaining consistent branding.
+
+# 39. TECHNICAL ARCHITECTURE
+
+Use a modern and maintainable technology stack compatible with Google AI Studio.
+
+Preferred frontend technologies:
+
+- React
+- TypeScript
+- Tailwind CSS
+- Framer Motion
+- Lucide Icons
+- React Router or equivalent routing
+
+Use reusable components and centralized configuration for:
+
+- Business information.
+- Brand colors.
+- Typography.
+- Contact details.
+- WhatsApp links.
+- Navigation.
+- Social links.
+- Google Maps.
+- Language translations.
+- Image assets.
+
+Ensure the generated application can be deployed without depending on temporary Google AI Studio preview assets.
+
+Do not expose Gemini API keys or other private credentials in client-side code.
+
+The public website should not require a Gemini API call for normal browsing, viewing images, using calculators, or opening WhatsApp.
+
+# 40. STRICT DESIGN QUALITY REQUIREMENTS
+
+The website must NOT look like:
+
+- A generic AI-generated template.
+- A basic local business website.
+- A simple HTML landing page.
+- An outdated medical website.
+- A repetitive card-based website.
+- A plain white website with green buttons.
+- A generic gym website.
+- A cluttered promotional website.
+
+The website MUST look like:
+
+- A premium international wellness brand.
+- A professionally designed modern website.
+- A custom-built digital brand experience.
+- A sophisticated nutrition and fitness platform.
+- A trustworthy local wellness destination.
+- A high-quality customer-focused business website.
+
+Use premium visual hierarchy, editorial layouts, authentic business photography, balanced whitespace, beautiful typography, and sophisticated interactions.
+
+# 41. FINAL TESTING & QUALITY ASSURANCE
+
+Before declaring the website complete, verify:
+
+- All uploaded assets have been inspected.
+- Relevant uploaded images have been intelligently placed.
+- Uploaded poster information has been correctly extracted.
+- No important business information has been ignored.
+- No irrelevant images have been inserted.
+- No images are stretched or distorted.
+- All image assets work after deployment.
+- All navigation links work.
+- All page routes work.
+- Desktop, tablet, and mobile layouts work.
+- Hindi/English switching works.
+- WhatsApp links work outside the preview environment.
+- Click-to-call links work.
+- Appointment forms validate correctly.
+- Appointment requests are stored only when the backend is configured.
+- Admin authentication and permissions are secure.
+- Health calculator formulas are accurate.
+- Gallery lightbox works.
+- Google Maps uses the confirmed location.
+- SEO metadata is correctly implemented.
+- No broken links or missing images exist.
+- No unnecessary browser console errors exist.
+- Loading states and error states are properly implemented.
+- Website performance is optimized.
+
+Do not leave non-functional buttons, dummy links, fake success messages, placeholder testimonials, or unfinished public pages.
+
+Clearly identify external integrations that require additional configuration.
+
+# 42. FINAL EXECUTION INSTRUCTIONS
+
+Do not merely describe the website or provide a development plan.
+
+Actually build the complete website application with functional components.
+
+First, carefully analyze all uploaded materials.
+
+Second, establish the premium design system based on the uploaded business branding.
+
+Third, intelligently organize and place uploaded images throughout the website.
+
+Fourth, build the complete public-facing website.
+
+Fifth, implement functional calculators, booking, WhatsApp, and contact features.
+
+Sixth, implement secure backend and admin functionality where supported.
+
+Finally, perform visual and functional quality checks.
+
+Provide a concise completion report containing:
+
+- Uploaded images used.
+- Their respective website placements.
+- Important information extracted from posters.
+- Images excluded and the reasons for exclusion.
+- Completed features.
+- Pending integrations or configuration requirements.
+- Deployment requirements.
+
+Use your own professional design intelligence throughout the process.
+
+I should not have to manually instruct you about the placement of every image or the design of every individual section.
+
+Deliver a visually exceptional, premium, secure, responsive, feature-rich, and professionally designed website for BHAWNA WELLNESS CENTER.

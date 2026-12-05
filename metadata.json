@@ -1,0 +1,6 @@
+{
+  "name": "Bhawna Wellness Center",
+  "description": "Personalized wellness guidance, nutrition support, healthy breakfast, American Tea, and fitness coaching at Bhawna Wellness Center, Shivpuri Dhala, Saharsa, Bihar.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

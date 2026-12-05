@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+@theme {
+  --color-deep-teal: #075B60;
+  --color-emerald-brand: #008C76;
+  --color-leaf-green: #65B946;
+  --color-forest-green: #103D32;
+  --color-soft-mint: #F0F8F3;
+  --color-lime-accent: #B4DB65;
+  --color-ink-primary: #172B25;
+  --color-ink-secondary: #52665D;
+
+  --font-display: "Manrope", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-body: "DM Sans", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-ui: "Outfit", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-devanagari: "Noto Sans Devanagari", "DM Sans", sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-body);
+    color: #172B25;
+    background-color: #FFFFFF;
+  }
+
+  h1, h2, h3, h4, .font-heading {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  body {
+    font-family: var(--font-body);
+    overflow-x: clip;
+  }
+
+  button, a, input, select, textarea {
+    font-family: inherit;
+  }
+}
+
+.font-ui {
+  font-family: var(--font-ui);
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-body {
+  font-family: var(--font-body);
+}
+
+.font-hindi {
+  font-family: var(--font-devanagari);
+}
+
+.nav-link-type {
+  font-family: var(--font-ui);
+  font-weight: 500;
+  font-size: 16px;
+  letter-spacing: 0.3px;
+}
+
+.topbar-type {
+  font-family: var(--font-ui);
+  font-weight: 400;
+  font-size: 14px;
+}
+
+.btn-type {
+  font-family: var(--font-ui);
+  font-weight: 600;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
