@@ -64,6 +64,11 @@ export function TransformationsReviewsSection() {
   const { lang, siteData } = useWellness();
   const { transformations, reviews, settings } = siteData;
 
+  const googleProfileHref = (
+    settings.googleBusinessProfileUrl ||
+    settings.googleMapsUrl ||
+    ''
+  ).trim();
   const hasTransformations = transformations.length > 0;
   const hasReviews = reviews.length > 0;
 
@@ -85,15 +90,17 @@ export function TransformationsReviewsSection() {
                   : 'We publish only genuine, verified member feedback. Share your visit experience on our Google Business Profile.'}
               </p>
             </div>
-            <a
-              href={settings.googleBusinessProfileUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#103D32] hover:bg-[#075B60] text-white btn-type text-sm shrink-0 transition-colors"
-            >
-              <span>{lang === 'hi' ? 'गूगल पर समीक्षा लिखें' : 'Write a Review on Google'}</span>
-              <ExternalLink className="w-4 h-4" />
-            </a>
+            {googleProfileHref && (
+              <a
+                href={googleProfileHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#103D32] hover:bg-[#075B60] text-white btn-type text-sm shrink-0 transition-colors"
+              >
+                <span>{lang === 'hi' ? 'गूगल पर समीक्षा लिखें' : 'Write a Review on Google'}</span>
+                <ExternalLink className="w-4 h-4" />
+              </a>
+            )}
           </div>
         </div>
       </section>
@@ -129,15 +136,17 @@ export function TransformationsReviewsSection() {
                 {lang === 'hi' ? 'ग्राहक समीक्षाएं' : 'Genuine Customer Reviews'}
               </h2>
             </div>
-            <a
-              href={settings.googleBusinessProfileUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-sm font-ui font-semibold text-[#075B60] hover:text-[#008C76]"
-            >
-              <span>{lang === 'hi' ? 'गूगल प्रोफ़ाइल देखें' : 'View on Google'}</span>
-              <ExternalLink className="w-4 h-4" />
-            </a>
+            {googleProfileHref && (
+              <a
+                href={googleProfileHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-sm font-ui font-semibold text-[#075B60] hover:text-[#008C76]"
+              >
+                <span>{lang === 'hi' ? 'गूगल प्रोफ़ाइल देखें' : 'View on Google'}</span>
+                <ExternalLink className="w-4 h-4" />
+              </a>
+            )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

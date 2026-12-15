@@ -155,8 +155,14 @@ export function Footer() {
               <div className="flex items-start gap-2.5">
                 <Clock className="w-4 h-4 text-[#B4DB65] mt-1 shrink-0" />
                 <div className="tabular-nums">
-                  <p>{t.topbar.morning}</p>
-                  <p>{t.topbar.evening}</p>
+                  <p>
+                    {lang === 'hi' ? 'सुबह: ' : 'Morning: '}
+                    {settings.morningHours}
+                  </p>
+                  <p>
+                    {lang === 'hi' ? 'शाम: ' : 'Evening: '}
+                    {settings.eveningHours}
+                  </p>
                 </div>
               </div>
               <div className="flex items-start gap-2.5">

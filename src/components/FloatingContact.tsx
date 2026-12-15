@@ -12,7 +12,7 @@ import { buildWhatsAppUrl, formatTelHref } from '../utils/whatsapp';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
 export function FloatingContact() {
-  const { t, siteData } = useWellness();
+  const { t, lang, siteData } = useWellness();
   const { settings } = siteData;
   const [panelOpen, setPanelOpen] = useState(false);
 
@@ -40,7 +40,9 @@ export function FloatingContact() {
                     {settings.businessName}
                   </p>
                   <p className="text-xs text-[#52665D]">
-                    {t.topbar.morning} · {t.topbar.evening}
+                    {lang === 'hi'
+                      ? `सुबह: ${settings.morningHours} · शाम: ${settings.eveningHours}`
+                      : `Morning: ${settings.morningHours} · Evening: ${settings.eveningHours}`}
                   </p>
                 </div>
                 <button

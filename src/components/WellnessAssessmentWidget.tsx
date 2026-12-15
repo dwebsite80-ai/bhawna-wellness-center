@@ -389,8 +389,8 @@ export function WellnessAssessmentWidget() {
                   <CheckCircle2 className="w-4 h-4 text-[#65B946] mt-0.5 shrink-0" />
                   <span>
                     {lang === 'hi'
-                      ? 'शिवपुरी ढाला केंद्र पर सुबह (6–9 AM) या शाम (4–7 PM) आकर अपना BMI, फैट% और BP चेकअप करवाएं।'
-                      : 'Visit Shivpuri Dhala during Morning (6–9 AM) or Evening (4–7 PM) for a baseline BMI, fat %, and BP wellness check.'}
+                      ? `शिवपुरी ढाला केंद्र पर सुबह (${siteData.settings.morningHours}) या शाम (${siteData.settings.eveningHours}) आकर अपना BMI, फैट% और BP चेकअप करवाएं।`
+                      : `Visit Shivpuri Dhala during Morning (${siteData.settings.morningHours}) or Evening (${siteData.settings.eveningHours}) for a baseline BMI, fat %, and BP wellness check.`}
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
@@ -405,7 +405,17 @@ export function WellnessAssessmentWidget() {
 
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <Link
-                  to="/book"
+                  to={`/book?service=${encodeURIComponent(
+                    answers.goal === 'Weight Loss'
+                      ? 'Weight Loss'
+                      : answers.goal === 'Weight Gain'
+                        ? 'Weight Gain'
+                        : answers.goal === 'Fitness & Stamina'
+                          ? 'Fitness & Stamina Guidance'
+                          : answers.goal === 'Healthy Breakfast'
+                            ? 'Healthy Breakfast & American Tea'
+                            : 'Weight Management',
+                  )}`}
                   className="px-5 py-3 rounded-xl bg-[#008C76] hover:bg-[#075B60] text-white btn-type text-sm transition-colors"
                 >
                   {t.nav.bookConsultation}

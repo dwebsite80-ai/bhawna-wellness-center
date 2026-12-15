@@ -44,8 +44,8 @@ export function BreakfastTeaSection() {
                 </p>
                 <p className="font-display font-bold text-lg leading-snug">
                   {lang === 'hi'
-                    ? 'सुबह 6–9 AM व शाम 4–7 PM में ताज़ा सेवा'
-                    : 'Served fresh in Morning (6–9 AM) & Evening (4–7 PM)'}
+                    ? `सुबह (${settings.morningHours}) व शाम (${settings.eveningHours}) में ताज़ा सेवा`
+                    : `Served fresh in Morning (${settings.morningHours}) & Evening (${settings.eveningHours})`}
                 </p>
               </div>
             </div>

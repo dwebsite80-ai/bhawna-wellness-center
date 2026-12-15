@@ -634,7 +634,7 @@ export function HealthToolsWidget() {
                   <p className="text-sm leading-relaxed text-white/85">{result.explanation}</p>
                   <div className="pt-3 border-t border-white/15">
                     <Link
-                      to="/book"
+                      to="/book?service=Health%20Checkup%20(BMI%2C%20Fat%25%2C%20BP)"
                       className="inline-flex items-center justify-center w-full py-3 rounded-xl bg-[#65B946] hover:bg-[#57a53b] text-[#103D32] btn-type text-sm transition-colors"
                     >
                       {t.nav.bookConsultation}

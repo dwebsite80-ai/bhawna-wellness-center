@@ -116,7 +116,7 @@ export function BreakfastTeaPage() {
     <>
       <SeoHead
         title="Healthy Breakfast & American Tea in Saharsa – Bhawna Wellness Center"
-        description="Visit Shivpuri Dhala, Saharsa during morning (6–9 AM) and evening (4–7 PM) sessions for Healthy Breakfast shakes and American Tea."
+        description="Visit Shivpuri Dhala, Saharsa during morning (6:30 AM – 9:00 AM) and evening (4:00 PM – 7:00 PM) sessions for Healthy Breakfast shakes and American Tea."
       />
       <PageHeaderBanner
         title={t.sections.breakfastHeading}
@@ -214,7 +214,7 @@ export function ContactPage() {
     <>
       <SeoHead
         title="Contact Us & Directions – Bhawna Wellness Center, Shivpuri Dhala, Saharsa"
-        description="Address: Shivpuri Dhala, Saharsa, Bihar 852201. Call +91 8084630340 or +91 9955177407. Open 6–9 AM and 4–7 PM."
+        description="Address: Shivpuri Dhala, Saharsa, Bihar 852201. Call +91 8084630340 or +91 9955177407. Open 6:30 AM – 9:00 AM and 4:00 PM – 7:00 PM."
       />
       <PageHeaderBanner
         title={t.sections.contactHeading}

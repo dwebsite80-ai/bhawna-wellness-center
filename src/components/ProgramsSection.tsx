@@ -127,7 +127,7 @@ export function ProgramsSection() {
 
             <div className="flex flex-wrap items-center gap-3">
               <Link
-                to="/book"
+                to={`/book?service=${encodeURIComponent(activeProgram.titleEn)}`}
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#008C76] hover:bg-[#075B60] text-white btn-type text-sm transition-colors"
               >
                 <span>{t.actions.bookNow}</span>

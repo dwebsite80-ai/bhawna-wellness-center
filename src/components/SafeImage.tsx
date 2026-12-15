@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Leaf } from 'lucide-react';
 
 interface SafeImageProps {
@@ -19,6 +19,10 @@ export function SafeImage({
   objectPosition = 'center center',
 }: SafeImageProps) {
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
 
   if (failed || !src) {
     return (

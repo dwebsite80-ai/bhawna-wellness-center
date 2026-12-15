@@ -86,7 +86,9 @@ export function Header() {
             <span className="hidden xl:flex items-center gap-1.5 text-white/85 whitespace-nowrap shrink-0">
               <Clock className="w-3.5 h-3.5 text-[#B4DB65] shrink-0" />
               <span>
-                {t.topbar.morning} · {t.topbar.evening}
+                {lang === 'hi'
+                  ? `सुबह: ${settings.morningHours} · शाम: ${settings.eveningHours}`
+                  : `Morning: ${settings.morningHours} · Evening: ${settings.eveningHours}`}
               </span>
             </span>
           </div>
@@ -403,7 +405,9 @@ export function Header() {
                   {lang === 'hi' ? settings.addressHi : settings.address}
                 </p>
                 <p className="text-[#52665D]">
-                  {t.topbar.morning} · {t.topbar.evening}
+                  {lang === 'hi'
+                    ? `सुबह: ${settings.morningHours} · शाम: ${settings.eveningHours}`
+                    : `Morning: ${settings.morningHours} · Evening: ${settings.eveningHours}`}
                 </p>
               </div>
 

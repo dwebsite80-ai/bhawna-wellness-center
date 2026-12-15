@@ -86,7 +86,7 @@ export function ProductDetailPage() {
                 <span>{t.actions.enquireWhatsApp}</span>
               </a>
               <Link
-                to="/book"
+                to={`/book?service=${encodeURIComponent(product.nameEn)}`}
                 className="px-5 py-3.5 rounded-xl border border-[#103D32]/20 text-sm font-ui font-medium text-[#103D32] hover:bg-[#F0F8F3]"
               >
                 {t.nav.bookConsultation}

@@ -115,6 +115,9 @@ export interface MediaAsset {
     | 'Customer Journeys';
   placement: string;
   aspectRatio: '4:3' | '3:4' | '16:9' | '1:1';
+  visibility?: 'public' | 'private';
+  storageBucket?: string;
+  storagePath?: string;
   published: boolean;
   order: number;
 }
@@ -193,6 +196,7 @@ export interface OfferItem {
 
 export interface AppointmentRecord {
   id: string;
+  bookingRef?: string;
   fullName: string;
   mobileNumber: string;
   service: string;
