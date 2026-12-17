@@ -199,6 +199,7 @@ export interface AppointmentRecord {
   bookingRef?: string;
   fullName: string;
   mobileNumber: string;
+  customerEmail?: string;
   service: string;
   preferredDate: string;
   preferredTime: string;
@@ -219,8 +220,90 @@ export interface ContactEnquiry {
   resolved: boolean;
 }
 
+export type NotificationType = 'appointment' | 'enquiry';
+
+export type EmailDeliveryStatus = 'idle' | 'sent' | 'failed' | 'skipped';
+
+export interface AdminNotificationItem {
+  id: string;
+  eventKey: string;
+  type: NotificationType;
+  referenceId: string;
+  customerName: string;
+  summary: string;
+  recordStatus: string;
+  isRead: boolean;
+  readAt?: string;
+  createdAt: string;
+}
+
+export interface NotificationSettings {
+  ownerEmail: string;
+  emailEnabled: boolean;
+  notifyOnBooking: boolean;
+  notifyOnEnquiry: boolean;
+  customerConfirmationEnabled: boolean;
+  lastEmailStatus: EmailDeliveryStatus;
+  lastEmailAt?: string;
+  lastEmailError: string;
+}
+
+export interface NotificationDeliveryLogItem {
+  id: string;
+  dedupeKey: string;
+  channel: 'email';
+  notificationType:
+    | 'owner_booking'
+    | 'owner_enquiry'
+    | 'customer_booking_confirmation'
+    | 'test_email';
+  referenceId: string;
+  recipientMasked: string;
+  subject: string;
+  status: 'sent' | 'failed' | 'skipped';
+  providerMessageId?: string;
+  errorMessage?: string;
+  createdAt: string;
+}
+
+export interface NotificationEnvStatus {
+  resendConfigured: boolean;
+  fromEmailConfigured: boolean;
+  fromEmailPreview: string;
+  schemaReady: boolean;
+}
+
+export interface PageSeoOverride {
+  titleEn?: string;
+  titleHi?: string;
+  descriptionEn?: string;
+  descriptionHi?: string;
+  noindex?: boolean;
+}
+
+export interface SeoSettings {
+  defaultTitleEn: string;
+  defaultTitleHi: string;
+  defaultDescriptionEn: string;
+  defaultDescriptionHi: string;
+  socialImage: string;
+  canonicalDomain: string;
+  gaMeasurementId: string;
+  gaEnabled: boolean;
+  gaConsentRequired: boolean;
+  gscVerificationCode: string;
+  indexingEnabled: boolean;
+  disallowPreviewHosts: boolean;
+  pageOverrides: Record<string, PageSeoOverride>;
+}
+
+export interface SeoEnvStatus {
+  schemaReady: boolean;
+}
+
 export interface SiteData {
   settings: BusinessSettings;
+  seo?: SeoSettings;
   services: ServiceItem[];
   programs: WellnessProgram[];
   products: NutritionProduct[];
@@ -231,3 +314,5 @@ export interface SiteData {
   faqs: FaqItem[];
   offers: OfferItem[];
 }
+
+

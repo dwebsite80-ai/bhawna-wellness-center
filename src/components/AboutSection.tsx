@@ -22,7 +22,11 @@ export function AboutSection({ compact = false }: AboutSectionProps) {
             <div className="relative rounded-3xl overflow-hidden shadow-lg border border-[#103D32]/10 aspect-[4/3]">
               <SafeImage
                 src={settings.aboutImage}
-                alt="Wellness coach speaking during a nutrition awareness session at Bhawna Wellness Center Saharsa"
+                alt={
+                  lang === 'hi'
+                    ? 'भावना वेलनेस सेंटर सहरसा में पोषण जागरूकता सत्र के दौरान मार्गदर्शन देते कोच'
+                    : 'Wellness coach speaking during a nutrition awareness session at Bhawna Wellness Center Saharsa'
+                }
                 className="w-full h-full object-cover"
               />
             </div>
@@ -33,7 +37,11 @@ export function AboutSection({ compact = false }: AboutSectionProps) {
                 <div className="aspect-[4/3]">
                   <SafeImage
                     src={UPLOADED_ASSETS.femaleCoachPortrait}
-                    alt="Senior Female Wellness Coach at Bhawna Wellness Center Saharsa"
+                    alt={
+                      lang === 'hi'
+                        ? 'भावना वेलनेस सेंटर सहरसा की वरिष्ठ महिला वेलनेस कोच'
+                        : 'Senior Female Wellness Coach at Bhawna Wellness Center Saharsa'
+                    }
                     objectPosition="center top"
                     className="w-full h-full object-cover"
                   />
@@ -52,7 +60,11 @@ export function AboutSection({ compact = false }: AboutSectionProps) {
                 <div className="aspect-[4/3]">
                   <SafeImage
                     src={UPLOADED_ASSETS.maleCoachPortrait}
-                    alt="Wellness & Fitness Coach at Bhawna Wellness Center Saharsa"
+                    alt={
+                      lang === 'hi'
+                        ? 'भावना वेलनेस सेंटर सहरसा के वेलनेस एवं फिटनेस कोच'
+                        : 'Wellness & Fitness Coach at Bhawna Wellness Center Saharsa'
+                    }
                     objectPosition="center top"
                     className="w-full h-full object-cover"
                   />

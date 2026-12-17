@@ -12,6 +12,7 @@ import {
   isSafeHttpOrRelativeUrl,
   isSafePrivateStorageRef,
   isValidIsoCalendarDate,
+  normalizeEmailAddress,
   normalizeIndianMobile,
 } from './src/utils/validation';
 import {
@@ -36,12 +37,53 @@ import {
   type MigrationLockStatus,
 } from './src/db/migrateToSupabase';
 import { buildZipArchive, type ZipFileEntry } from './src/utils/zipArchive';
+import {
+  buildCustomerBookingConfirmationEmail,
+  buildOwnerBookingEmail,
+  buildOwnerEnquiryEmail,
+  buildTestNotificationEmail,
+  createDeliveryLogId,
+  createResendTransport,
+  DEFAULT_NOTIFICATION_SETTINGS,
+  getNotificationEnvStatus,
+  getResendConfig,
+  sendEmailSafely,
+  type EmailTransportFn,
+  type NotificationPersistenceAdapter,
+} from './src/services/notificationsService';
+import {
+  buildRobotsTxt,
+  buildXmlSitemap,
+  DEFAULT_SEO_SETTINGS,
+  escapeHtmlAttr,
+  extractAndValidateGscCode,
+  normalizeCanonicalDomain,
+  normalizeGaMeasurementId,
+  resolvePageSeo,
+  safeJsonLdStringify,
+  STATIC_PUBLIC_ROUTES,
+} from './src/utils/seo';
+import { createCompressionMiddleware } from './src/utils/compressionMiddleware';
+import {
+  computeWeakOrStrongEtag,
+  createPublicSiteDataCache,
+  type CachedPublicSiteData,
+} from './src/utils/publicCache';
+import { getOptimizedAssetEntry } from './src/utils/imageOptimization';
 import type {
+  AdminNotificationItem,
   AppointmentRecord,
   AppointmentStatus,
   BlogPost,
+  BusinessSettings,
   ContactEnquiry,
+  Language,
   MediaAsset,
+  NotificationDeliveryLogItem,
+  NotificationSettings,
+  NotificationType,
+  PageSeoOverride,
+  SeoSettings,
   SiteData,
 } from './src/types/wellness';
 
@@ -57,6 +99,155 @@ interface PersistedStore {
   siteData: SiteData;
   appointments: AppointmentRecord[];
   enquiries: ContactEnquiry[];
+  notifications?: AdminNotificationItem[];
+  notificationSettings?: NotificationSettings;
+  deliveryLogs?: NotificationDeliveryLogItem[];
+  seoSettings?: SeoSettings;
+}
+
+export function getRequestOriginSafe(req: Request): string {
+  const configuredAppUrl = process.env.APP_URL?.trim();
+  const forwardedHostRaw = req.get('x-forwarded-host') || req.get('host') || '';
+  const forwardedHost = forwardedHostRaw.split(',')[0].trim();
+  const forwardedProtoRaw = req.get('x-forwarded-proto') || req.protocol || 'http';
+  const forwardedProto = forwardedProtoRaw.split(',')[0].trim() === 'https' ? 'https' : 'http';
+
+  if (forwardedHost && /^[a-z0-9.-]+(:\d{1,5})?$/i.test(forwardedHost)) {
+    return `${forwardedProto}://${forwardedHost}`;
+  }
+
+  if (configuredAppUrl) {
+    try {
+      return new URL(configuredAppUrl).origin;
+    } catch {
+      // ignore invalid APP_URL
+    }
+  }
+  return 'http://localhost:3000';
+}
+
+export function applyRouteSeoToHtml(
+  templateHtml: string,
+  params: {
+    pathname: string;
+    lang: Language;
+    siteData: SiteData;
+    requestOrigin: string;
+  },
+): { html: string; statusCode: number; headers: Record<string, string> } {
+  const resolved = resolvePageSeo({
+    pathname: params.pathname,
+    lang: params.lang,
+    siteData: params.siteData,
+    requestOrigin: params.requestOrigin,
+  });
+
+  const metaLines: string[] = [
+    `<title>${escapeHtmlAttr(resolved.title)}</title>`,
+    `<meta name="description" content="${escapeHtmlAttr(resolved.description)}" />`,
+    `<meta name="keywords" content="Bhawna Wellness Center Saharsa, Wellness Center in Saharsa, Weight Loss Center in Saharsa, Weight Gain Program in Saharsa, Fitness and Nutrition Center in Saharsa, Wellness Consultation in Saharsa, Healthy Breakfast in Saharsa, Nutrition Guidance in Saharsa" />`,
+    `<meta name="robots" content="${escapeHtmlAttr(resolved.robots)}" />`,
+  ];
+
+  if (!resolved.isAdmin && resolved.isKnownRoute) {
+    metaLines.push(`<link rel="canonical" href="${escapeHtmlAttr(resolved.canonicalUrl)}" />`);
+  }
+  if (resolved.gscVerificationCode && !resolved.isAdmin) {
+    metaLines.push(
+      `<meta name="google-site-verification" content="${escapeHtmlAttr(resolved.gscVerificationCode)}" />`,
+    );
+  }
+
+  metaLines.push(
+    `<meta property="og:type" content="${escapeHtmlAttr(resolved.ogType)}" />`,
+    `<meta property="og:site_name" content="${escapeHtmlAttr(resolved.ogSiteName)}" />`,
+    `<meta property="og:title" content="${escapeHtmlAttr(resolved.title)}" />`,
+    `<meta property="og:description" content="${escapeHtmlAttr(resolved.description)}" />`,
+    `<meta property="og:url" content="${escapeHtmlAttr(resolved.ogUrl)}" />`,
+    `<meta property="og:image" content="${escapeHtmlAttr(resolved.ogImage)}" />`,
+    `<meta property="og:locale" content="${escapeHtmlAttr(resolved.ogLocale)}" />`,
+    `<meta property="og:locale:alternate" content="${escapeHtmlAttr(resolved.ogLocaleAlternate)}" />`,
+  );
+
+  if (resolved.articlePublishedTime) {
+    metaLines.push(
+      `<meta property="article:published_time" content="${escapeHtmlAttr(resolved.articlePublishedTime)}" />`,
+    );
+  }
+
+  metaLines.push(
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:title" content="${escapeHtmlAttr(resolved.title)}" />`,
+    `<meta name="twitter:description" content="${escapeHtmlAttr(resolved.description)}" />`,
+    `<meta name="twitter:image" content="${escapeHtmlAttr(resolved.ogImage)}" />`,
+  );
+
+  const metaBlock = `<!--BWC_META_START-->\n    ${metaLines.join('\n    ')}\n    <!--BWC_META_END-->`;
+
+  const jsonLdPayload =
+    resolved.jsonLd.length === 1
+      ? resolved.jsonLd[0]
+      : resolved.jsonLd.length > 1
+        ? {
+            '@context': 'https://schema.org',
+            '@graph': resolved.jsonLd.map((item) => {
+              const copy = { ...item };
+              delete copy['@context'];
+              return copy;
+            }),
+          }
+        : null;
+
+  const jsonLdBlock = jsonLdPayload
+    ? `<!--BWC_JSONLD_START-->\n    <script type="application/ld+json" id="bwc-dynamic-jsonld">${safeJsonLdStringify(jsonLdPayload)}</script>\n    <!--BWC_JSONLD_END-->`
+    : `<!--BWC_JSONLD_START-->\n    <!--BWC_JSONLD_END-->`;
+
+  let preloadBlock = '<!--BWC_PRELOAD_START--><!--BWC_PRELOAD_END-->';
+  if (params.pathname === '/' && !resolved.isAdmin) {
+    const heroSrc = params.siteData.settings?.heroImage;
+    if (heroSrc && isSafeHttpOrRelativeUrl(heroSrc)) {
+      const optimizedHero = getOptimizedAssetEntry(heroSrc);
+      if (optimizedHero) {
+        preloadBlock = `<!--BWC_PRELOAD_START-->\n    <link rel="preload" as="image" type="image/webp" href="${escapeHtmlAttr(optimizedHero.webpLarge)}" imagesrcset="${escapeHtmlAttr(optimizedHero.webpSrcSet)}" imagesizes="(max-width: 1024px) 100vw, 50vw" fetchpriority="high" />\n    <!--BWC_PRELOAD_END-->`;
+      } else {
+        preloadBlock = `<!--BWC_PRELOAD_START-->\n    <link rel="preload" as="image" href="${escapeHtmlAttr(heroSrc)}" fetchpriority="high" />\n    <!--BWC_PRELOAD_END-->`;
+      }
+    }
+  }
+
+  const initialDataBlock =
+    !resolved.isAdmin && resolved.isKnownRoute
+      ? `<!--BWC_INITIAL_DATA_START-->\n    <script>window.__BWC_INITIAL_DATA__=${safeJsonLdStringify(params.siteData)};</script>\n    <!--BWC_INITIAL_DATA_END-->`
+      : '<!--BWC_INITIAL_DATA_START--><!--BWC_INITIAL_DATA_END-->';
+
+  let html = templateHtml.replace(
+    /<html\s+lang="[^"]*">/i,
+    `<html lang="${params.lang === 'hi' ? 'hi' : 'en'}">`,
+  );
+  html = html.replace(/<!--BWC_META_START-->[\s\S]*?<!--BWC_META_END-->/, metaBlock);
+  html = html.replace(/<!--BWC_PRELOAD_START-->[\s\S]*?<!--BWC_PRELOAD_END-->/, preloadBlock);
+  html = html.replace(/<!--BWC_JSONLD_START-->[\s\S]*?<!--BWC_JSONLD_END-->/, jsonLdBlock);
+  html = html.replace(
+    /<!--BWC_INITIAL_DATA_START-->[\s\S]*?<!--BWC_INITIAL_DATA_END-->/,
+    initialDataBlock,
+  );
+
+  const headers: Record<string, string> = {};
+  if (resolved.isAdmin) {
+    headers['X-Robots-Tag'] = 'noindex, nofollow, noarchive';
+    headers['Cache-Control'] = 'no-store';
+  } else if (!resolved.isKnownRoute || resolved.robots.includes('noindex')) {
+    headers['X-Robots-Tag'] = 'noindex, nofollow';
+    headers['Cache-Control'] = 'no-cache';
+  } else {
+    headers['Cache-Control'] = 'public, max-age=0, must-revalidate';
+  }
+
+  return {
+    html,
+    statusCode: resolved.isKnownRoute ? 200 : 404,
+    headers,
+  };
 }
 
 function sanitizeText(val: unknown, maxLen: number): string {
@@ -198,6 +389,7 @@ export interface CreateAppOptions {
   supabaseRepo?: SupabaseRepo | null;
   publicSupabaseRepo?: SupabaseRepo | null;
   supabaseAdminClient?: SupabaseClient | null;
+  emailTransport?: EmailTransportFn | null;
 }
 
 export function createApiApp(options: CreateAppOptions = {}) {
@@ -205,6 +397,11 @@ export function createApiApp(options: CreateAppOptions = {}) {
   const dataDir = path.dirname(storePath);
   const uploadsDir = options.uploadsDir || DEFAULT_UPLOADS_DIR;
   const publicDir = options.publicDir || DEFAULT_PUBLIC_DIR;
+
+  function resolveEmailTransport(): EmailTransportFn | null {
+    if (options.emailTransport !== undefined) return options.emailTransport;
+    return createResendTransport();
+  }
 
   function resolveSupabaseAdminClient(): SupabaseClient | null {
     if (options.supabaseAdminClient !== undefined) return options.supabaseAdminClient;
@@ -238,6 +435,10 @@ export function createApiApp(options: CreateAppOptions = {}) {
         siteData: structuredClone(INITIAL_SITE_DATA),
         appointments: [],
         enquiries: [],
+        notifications: [],
+        notificationSettings: { ...DEFAULT_NOTIFICATION_SETTINGS },
+        deliveryLogs: [],
+        seoSettings: structuredClone(DEFAULT_SEO_SETTINGS),
       };
       fs.writeFileSync(storePath, JSON.stringify(initial, null, 2), 'utf8');
       return initial;
@@ -252,12 +453,24 @@ export function createApiApp(options: CreateAppOptions = {}) {
         siteData: parsed.siteData,
         appointments: Array.isArray(parsed.appointments) ? parsed.appointments : [],
         enquiries: Array.isArray(parsed.enquiries) ? parsed.enquiries : [],
+        notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
+        notificationSettings: parsed.notificationSettings
+          ? { ...DEFAULT_NOTIFICATION_SETTINGS, ...parsed.notificationSettings }
+          : { ...DEFAULT_NOTIFICATION_SETTINGS },
+        deliveryLogs: Array.isArray(parsed.deliveryLogs) ? parsed.deliveryLogs : [],
+        seoSettings: parsed.seoSettings
+          ? { ...DEFAULT_SEO_SETTINGS, ...parsed.seoSettings }
+          : structuredClone(DEFAULT_SEO_SETTINGS),
       };
     } catch {
       const fallback: PersistedStore = {
         siteData: structuredClone(INITIAL_SITE_DATA),
         appointments: [],
         enquiries: [],
+        notifications: [],
+        notificationSettings: { ...DEFAULT_NOTIFICATION_SETTINGS },
+        deliveryLogs: [],
+        seoSettings: structuredClone(DEFAULT_SEO_SETTINGS),
       };
       fs.writeFileSync(storePath, JSON.stringify(fallback, null, 2), 'utf8');
       return fallback;
@@ -271,9 +484,183 @@ export function createApiApp(options: CreateAppOptions = {}) {
       siteData: store.siteData,
       appointments: store.appointments,
       enquiries: store.enquiries,
+      notifications: store.notifications || [],
+      notificationSettings: store.notificationSettings || { ...DEFAULT_NOTIFICATION_SETTINGS },
+      deliveryLogs: store.deliveryLogs || [],
+      seoSettings: store.seoSettings || structuredClone(DEFAULT_SEO_SETTINGS),
     };
     fs.writeFileSync(tmpPath, JSON.stringify(sanitizedStore, null, 2), 'utf8');
     fs.renameSync(tmpPath, storePath);
+  }
+
+  function buildNotificationAdapter(repo: SupabaseRepo | null): NotificationPersistenceAdapter {
+    if (repo) {
+      return {
+        getNotificationSettings: () => repo.getNotificationSettings(),
+        updateNotificationSettings: (patch) => repo.updateNotificationSettings(patch),
+        hasDeliveryLog: (dedupeKey) => repo.hasDeliveryLog(dedupeKey),
+        recordDeliveryLog: (entry) => repo.recordDeliveryLog(entry),
+      };
+    }
+    return {
+      async getNotificationSettings() {
+        return loadStore().notificationSettings || { ...DEFAULT_NOTIFICATION_SETTINGS };
+      },
+      async updateNotificationSettings(patch) {
+        const store = loadStore();
+        const next: NotificationSettings = {
+          ...(store.notificationSettings || DEFAULT_NOTIFICATION_SETTINGS),
+          ...patch,
+        };
+        store.notificationSettings = next;
+        saveStore(store);
+        return next;
+      },
+      async hasDeliveryLog(dedupeKey) {
+        const logs = loadStore().deliveryLogs || [];
+        return logs.some((l) => l.dedupeKey === dedupeKey && l.status === 'sent');
+      },
+      async recordDeliveryLog(entry) {
+        const store = loadStore();
+        const logs = store.deliveryLogs || [];
+        const existingIdx = logs.findIndex((l) => l.dedupeKey === entry.dedupeKey);
+        const item: NotificationDeliveryLogItem = {
+          ...entry,
+          id: createDeliveryLogId(entry.dedupeKey),
+          createdAt: new Date().toISOString(),
+        };
+        if (existingIdx >= 0) logs[existingIdx] = item;
+        else logs.unshift(item);
+        store.deliveryLogs = logs.slice(0, 100);
+        saveStore(store);
+      },
+    };
+  }
+
+  async function createNotificationAndDispatch(params: {
+    repo: SupabaseRepo | null;
+    type: NotificationType;
+    eventKey: string;
+    referenceId: string;
+    customerName: string;
+    summary: string;
+    recordStatus: string;
+    appointment?: AppointmentRecord;
+    enquiry?: ContactEnquiry;
+    preferredLang?: Language;
+  }) {
+    const adapter = buildNotificationAdapter(params.repo);
+    const transport = resolveEmailTransport();
+
+    // 1. Persist admin notification (idempotent by eventKey)
+    try {
+      if (params.repo) {
+        await params.repo.createAdminNotification({
+          eventKey: params.eventKey,
+          type: params.type,
+          referenceId: params.referenceId,
+          customerName: params.customerName,
+          summary: params.summary,
+          recordStatus: params.recordStatus,
+        });
+      } else {
+        const store = loadStore();
+        const list = store.notifications || [];
+        if (!list.some((n) => n.eventKey === params.eventKey)) {
+          list.unshift({
+            id: `ntf-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+            eventKey: params.eventKey,
+            type: params.type,
+            referenceId: params.referenceId,
+            customerName: params.customerName,
+            summary: params.summary,
+            recordStatus: params.recordStatus,
+            isRead: false,
+            createdAt: new Date().toISOString(),
+          });
+          store.notifications = list.slice(0, 200);
+          saveStore(store);
+        }
+      }
+    } catch {
+      // Notification storage error must never break customer booking/enquiry submission
+    }
+
+    // 2. Dispatch optional Resend emails (never fails booking/enquiry)
+    try {
+      const notifSettings = await adapter.getNotificationSettings();
+      if (!notifSettings.emailEnabled) return;
+
+      let businessSettings: BusinessSettings = INITIAL_SITE_DATA.settings;
+      if (params.repo) {
+        try {
+          businessSettings = (await params.repo.getPublicSiteData()).settings;
+        } catch {
+          businessSettings = INITIAL_SITE_DATA.settings;
+        }
+      } else {
+        businessSettings = loadStore().siteData.settings;
+      }
+
+      if (params.type === 'appointment' && params.appointment) {
+        if (notifSettings.notifyOnBooking && notifSettings.ownerEmail) {
+          const ownerEmailContent = buildOwnerBookingEmail(params.appointment, businessSettings);
+          await sendEmailSafely({
+            adapter,
+            transport,
+            dedupeKey: `owner_booking:${params.appointment.id}`,
+            notificationType: 'owner_booking',
+            referenceId: params.appointment.id,
+            recipientEmail: notifSettings.ownerEmail,
+            subject: ownerEmailContent.subject,
+            html: ownerEmailContent.html,
+            text: ownerEmailContent.text,
+          });
+        }
+
+        if (
+          notifSettings.customerConfirmationEnabled &&
+          params.appointment.customerEmail
+        ) {
+          const customerEmailContent = buildCustomerBookingConfirmationEmail(
+            params.appointment,
+            businessSettings,
+            params.preferredLang || 'en',
+          );
+          await sendEmailSafely({
+            adapter,
+            transport,
+            dedupeKey: `customer_booking_confirmation:${params.appointment.id}`,
+            notificationType: 'customer_booking_confirmation',
+            referenceId: params.appointment.id,
+            recipientEmail: params.appointment.customerEmail,
+            subject: customerEmailContent.subject,
+            html: customerEmailContent.html,
+            text: customerEmailContent.text,
+            updateGlobalStatus: false,
+          });
+        }
+      }
+
+      if (params.type === 'enquiry' && params.enquiry) {
+        if (notifSettings.notifyOnEnquiry && notifSettings.ownerEmail) {
+          const ownerEnquiryContent = buildOwnerEnquiryEmail(params.enquiry, businessSettings);
+          await sendEmailSafely({
+            adapter,
+            transport,
+            dedupeKey: `owner_enquiry:${params.enquiry.id}`,
+            notificationType: 'owner_enquiry',
+            referenceId: params.enquiry.id,
+            recipientEmail: notifSettings.ownerEmail,
+            subject: ownerEnquiryContent.subject,
+            html: ownerEnquiryContent.html,
+            text: ownerEnquiryContent.text,
+          });
+        }
+      }
+    } catch {
+      // Email failure must never fail booking or enquiry requests
+    }
   }
 
   // Revoked token registry (jti -> exp unix seconds), rate-limit buckets, and duplicate-submit protection
@@ -811,31 +1198,28 @@ export function createApiApp(options: CreateAppOptions = {}) {
     next();
   });
 
+  app.use(createCompressionMiddleware(1024));
   app.use(express.json({ limit: '6mb' }));
 
-  // Serve fallback local uploads if present
-  app.use('/uploads', express.static(uploadsDir));
+  // Serve fallback local uploads and static public assets with browser caching
+  app.use('/uploads', express.static(uploadsDir, { maxAge: '1d', etag: true }));
+  app.use(
+    '/assets/optimized',
+    express.static(path.resolve(publicDir, 'assets', 'optimized'), {
+      maxAge: '7d',
+      etag: true,
+      setHeaders: (res) => {
+        res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=2592000');
+      },
+    }),
+  );
 
-  // Public site content endpoint (published non-PII data via low-privilege publishable key / RLS)
-  app.get('/api/site-data', async (_req, res) => {
-    res.setHeader('Cache-Control', 'no-cache');
-    const repo = resolvePublicRepo();
-    if (repo) {
-      try {
-        const siteData = await repo.getPublicSiteData();
-        res.json(siteData);
-        return;
-      } catch {
-        res.status(503).json({
-          error: 'Website database is temporarily unavailable. Please verify Supabase setup.',
-        });
-        return;
-      }
-    }
+  // Bounded TTL cache (45s) for public published non-PII catalog data; invalidated on admin writes
+  const publicSiteCache = createPublicSiteDataCache(45_000);
 
-    const store = loadStore();
+  function filterPublishedStoreData(store: PersistedStore): SiteData {
     const { siteData } = store;
-    res.json({
+    return {
       settings: siteData.settings,
       services: siteData.services.filter((s) => s.published),
       programs: siteData.programs.filter((p) => p.published),
@@ -850,7 +1234,89 @@ export function createApiApp(options: CreateAppOptions = {}) {
       blogPosts: siteData.blogPosts.filter((b) => b.published),
       faqs: siteData.faqs.filter((f) => f.published),
       offers: siteData.offers.filter((o) => o.published),
+      seo: store.seoSettings || structuredClone(DEFAULT_SEO_SETTINGS),
+    };
+  }
+
+  async function loadCachedPublicSiteDataStrict(): Promise<CachedPublicSiteData> {
+    return publicSiteCache.get(async () => {
+      const repo = resolvePublicRepo();
+      if (repo) {
+        return repo.getPublicSiteData();
+      }
+      return filterPublishedStoreData(loadStore());
     });
+  }
+
+  async function loadPublicSiteDataForSeo(): Promise<SiteData> {
+    try {
+      const cached = await loadCachedPublicSiteDataStrict();
+      return cached.siteData;
+    } catch {
+      return filterPublishedStoreData(loadStore());
+    }
+  }
+
+  app.locals.loadPublicSiteDataForSeo = loadPublicSiteDataForSeo;
+  app.locals.invalidatePublicCache = publicSiteCache.invalidate;
+
+  // Lightweight health check (no secrets, no DB schema dumps, no unauthenticated DB load)
+  app.get('/api/health', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      ok: true,
+      status: 'healthy',
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  // Dynamic robots.txt & XML sitemap (cached via publicSiteCache + ETag/304)
+  app.get('/robots.txt', async (req, res) => {
+    const siteData = await loadPublicSiteDataForSeo();
+    const body = buildRobotsTxt(siteData, getRequestOriginSafe(req));
+    const etag = computeWeakOrStrongEtag(body);
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
+    res.setHeader('ETag', etag);
+    if (req.headers['if-none-match'] === etag) {
+      res.status(304).end();
+      return;
+    }
+    res.send(body);
+  });
+
+  app.get('/sitemap.xml', async (req, res) => {
+    const siteData = await loadPublicSiteDataForSeo();
+    const body = buildXmlSitemap(siteData, getRequestOriginSafe(req));
+    const etag = computeWeakOrStrongEtag(body);
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
+    res.setHeader('ETag', etag);
+    if (req.headers['if-none-match'] === etag) {
+      res.status(304).end();
+      return;
+    }
+    res.send(body);
+  });
+
+  // Public site content endpoint (published non-PII data, TTL-cached + ETag/304)
+  app.get('/api/site-data', async (req, res) => {
+    try {
+      const cached = await loadCachedPublicSiteDataStrict();
+      res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
+      res.setHeader('ETag', cached.etag);
+      if (req.headers['if-none-match'] === cached.etag) {
+        res.status(304).end();
+        return;
+      }
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.send(cached.json);
+    } catch {
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(503).json({
+        error: 'Website database is temporarily unavailable. Please verify Supabase setup.',
+      });
+    }
   });
 
   // Public appointment submission (Asia/Kolkata date validation, atomic DB insert)
@@ -864,6 +1330,13 @@ export function createApiApp(options: CreateAppOptions = {}) {
 
     const fullName = sanitizeText(req.body?.fullName, 100);
     const mobileRaw = sanitizeText(req.body?.mobileNumber, 20);
+    const emailRaw = typeof req.body?.customerEmail === 'string' ? req.body.customerEmail.trim() : '';
+    const customerEmail = emailRaw ? normalizeEmailAddress(emailRaw) : null;
+    if (emailRaw && !customerEmail) {
+      res.status(400).json({ error: 'Please provide a valid email address or leave it blank.' });
+      return;
+    }
+    const preferredLang: Language = req.body?.preferredLang === 'hi' ? 'hi' : 'en';
     const service = sanitizeText(req.body?.service, 120);
     const preferredDate = sanitizeText(req.body?.preferredDate, 20);
     const preferredTime = sanitizeText(req.body?.preferredTime, 60);
@@ -935,11 +1408,23 @@ export function createApiApp(options: CreateAppOptions = {}) {
           const record = await repo.createAppointment({
             fullName,
             mobileNumber,
+            ...(customerEmail ? { customerEmail } : {}),
             service,
             preferredDate,
             preferredTime,
             message,
             consent: true,
+          });
+          await createNotificationAndDispatch({
+            repo,
+            type: 'appointment',
+            eventKey: `appointment:${record.id}`,
+            referenceId: record.id,
+            customerName: record.fullName,
+            summary: `${record.service} · ${record.preferredDate} · ${record.preferredTime}`,
+            recordStatus: record.status,
+            appointment: record,
+            preferredLang,
           });
           const responseBody = {
             appointment: {
@@ -978,6 +1463,7 @@ export function createApiApp(options: CreateAppOptions = {}) {
         bookingRef: generateBookingRef(preferredDate),
         fullName,
         mobileNumber,
+        ...(customerEmail ? { customerEmail } : {}),
         service,
         preferredDate,
         preferredTime,
@@ -988,6 +1474,18 @@ export function createApiApp(options: CreateAppOptions = {}) {
       };
       store.appointments.unshift(record);
       saveStore(store);
+
+      await createNotificationAndDispatch({
+        repo: null,
+        type: 'appointment',
+        eventKey: `appointment:${record.id}`,
+        referenceId: record.id,
+        customerName: record.fullName,
+        summary: `${record.service} · ${record.preferredDate} · ${record.preferredTime}`,
+        recordStatus: record.status,
+        appointment: record,
+        preferredLang,
+      });
 
       const responseBody = {
         appointment: {
@@ -1083,6 +1581,16 @@ export function createApiApp(options: CreateAppOptions = {}) {
       if (repo) {
         try {
           const enquiry = await repo.createEnquiry({ name, phone, subject, message });
+          await createNotificationAndDispatch({
+            repo,
+            type: 'enquiry',
+            eventKey: `enquiry:${enquiry.id}`,
+            referenceId: enquiry.id,
+            customerName: enquiry.name,
+            summary: `${enquiry.subject}`,
+            recordStatus: 'Open',
+            enquiry,
+          });
           const responseBody = { id: enquiry.id, received: true };
           if (idempotencyKey) {
             recentSubmissions.set(idempotencyKey, {
@@ -1118,6 +1626,17 @@ export function createApiApp(options: CreateAppOptions = {}) {
       };
       store.enquiries.unshift(enquiry);
       saveStore(store);
+
+      await createNotificationAndDispatch({
+        repo: null,
+        type: 'enquiry',
+        eventKey: `enquiry:${enquiry.id}`,
+        referenceId: enquiry.id,
+        customerName: enquiry.name,
+        summary: `${enquiry.subject}`,
+        recordStatus: 'Open',
+        enquiry,
+      });
 
       const responseBody = { id: enquiry.id, received: true };
       if (idempotencyKey) {
@@ -1295,13 +1814,35 @@ export function createApiApp(options: CreateAppOptions = {}) {
       }
 
       try {
-        const overview = await repo.getAdminOverview();
+        const [
+          overview,
+          notifSchemaReady,
+          notifications,
+          notificationSettings,
+          notificationDeliveryLogs,
+          seoSchemaReady,
+          seoSettings,
+        ] = await Promise.all([
+          repo.getAdminOverview(),
+          repo.isNotificationsSchemaReady(),
+          repo.listAdminNotifications(60),
+          repo.getNotificationSettings(),
+          repo.listNotificationDeliveryLogs(25),
+          repo.isSeoSchemaReady(),
+          repo.getSeoSettings(),
+        ]);
         const isEmptyOrPending =
           Boolean(schemaStatus?.isDatabaseEmpty) ||
           (adminClient ? !migrationStatus.completed : false);
 
         res.json({
           ...overview,
+          notifications,
+          notificationSettings,
+          notificationDeliveryLogs,
+          notificationEnvStatus: getNotificationEnvStatus(notifSchemaReady),
+          seoSettings,
+          seoEnvStatus: { schemaReady: seoSchemaReady },
           storageBackend: 'supabase',
           supabaseStatus: envStatus,
           schemaStatus,
@@ -1324,6 +1865,12 @@ export function createApiApp(options: CreateAppOptions = {}) {
           siteData: null,
           appointments: [],
           enquiries: [],
+          notifications: [],
+          notificationSettings: { ...DEFAULT_NOTIFICATION_SETTINGS },
+          notificationDeliveryLogs: [],
+          notificationEnvStatus: getNotificationEnvStatus(false),
+          seoSettings: structuredClone(DEFAULT_SEO_SETTINGS),
+          seoEnvStatus: { schemaReady: false },
           storageBackend: 'supabase',
           supabaseStatus: envStatus,
           schemaStatus,
@@ -1344,6 +1891,12 @@ export function createApiApp(options: CreateAppOptions = {}) {
       siteData: store.siteData,
       appointments: store.appointments,
       enquiries: store.enquiries,
+      notifications: store.notifications || [],
+      notificationSettings: store.notificationSettings || { ...DEFAULT_NOTIFICATION_SETTINGS },
+      notificationDeliveryLogs: store.deliveryLogs || [],
+      notificationEnvStatus: getNotificationEnvStatus(true),
+      seoSettings: store.seoSettings || structuredClone(DEFAULT_SEO_SETTINGS),
+      seoEnvStatus: { schemaReady: true },
       storageBackend: 'local-fallback',
       supabaseStatus: envStatus,
       schemaStatus: null,
@@ -1454,6 +2007,9 @@ export function createApiApp(options: CreateAppOptions = {}) {
         publicDir,
         dryRun,
       });
+      if (!dryRun) {
+        publicSiteCache.invalidate();
+      }
       res.json(report);
     } catch (err) {
       if (err instanceof MigrationLockedError) {
@@ -1493,6 +2049,7 @@ export function createApiApp(options: CreateAppOptions = {}) {
           return;
         }
         const saved = await repo.saveSiteDataAtomic(validation.siteData);
+        publicSiteCache.invalidate();
         res.json({ ok: true, siteData: saved });
         return;
       } catch (err) {
@@ -1514,6 +2071,7 @@ export function createApiApp(options: CreateAppOptions = {}) {
     }
     store.siteData = validation.siteData;
     saveStore(store);
+    publicSiteCache.invalidate();
     res.json({ ok: true, siteData: store.siteData });
   });
 
@@ -1558,6 +2116,11 @@ export function createApiApp(options: CreateAppOptions = {}) {
           res.status(404).json({ error: 'Appointment not found.' });
           return;
         }
+        if (patch.status) {
+          await repo
+            .syncNotificationStatusByReference('appointment', id, updated.status)
+            .catch(() => undefined);
+        }
         res.json({ appointment: updated });
         return;
       } catch {
@@ -1576,6 +2139,13 @@ export function createApiApp(options: CreateAppOptions = {}) {
     if (patch.preferredDate) target.preferredDate = patch.preferredDate;
     if (patch.preferredTime) target.preferredTime = patch.preferredTime;
     if (patch.notes !== undefined) target.notes = patch.notes;
+    if (patch.status && Array.isArray(store.notifications)) {
+      store.notifications = store.notifications.map((n) =>
+        n.type === 'appointment' && n.referenceId === id
+          ? { ...n, recordStatus: target.status }
+          : n,
+      );
+    }
     saveStore(store);
     res.json({ appointment: target });
   });
@@ -1591,6 +2161,9 @@ export function createApiApp(options: CreateAppOptions = {}) {
           res.status(404).json({ error: 'Appointment not found.' });
           return;
         }
+        await repo
+          .deleteNotificationsByReference('appointment', id)
+          .catch(() => undefined);
         res.json({ ok: true });
         return;
       } catch {
@@ -1605,6 +2178,11 @@ export function createApiApp(options: CreateAppOptions = {}) {
     if (store.appointments.length === before) {
       res.status(404).json({ error: 'Appointment not found.' });
       return;
+    }
+    if (Array.isArray(store.notifications)) {
+      store.notifications = store.notifications.filter(
+        (n) => !(n.type === 'appointment' && n.referenceId === id),
+      );
     }
     saveStore(store);
     res.json({ ok: true });
@@ -1627,6 +2205,9 @@ export function createApiApp(options: CreateAppOptions = {}) {
           res.status(404).json({ error: 'Enquiry not found.' });
           return;
         }
+        await repo
+          .syncNotificationStatusByReference('enquiry', id, resolved ? 'Resolved' : 'Open')
+          .catch(() => undefined);
         res.json({ enquiry: updated });
         return;
       } catch {
@@ -1642,6 +2223,13 @@ export function createApiApp(options: CreateAppOptions = {}) {
       return;
     }
     if (resolved !== undefined) target.resolved = resolved;
+    if (resolved !== undefined && Array.isArray(store.notifications)) {
+      store.notifications = store.notifications.map((n) =>
+        n.type === 'enquiry' && n.referenceId === id
+          ? { ...n, recordStatus: resolved ? 'Resolved' : 'Open' }
+          : n,
+      );
+    }
     saveStore(store);
     res.json({ enquiry: target });
   });
@@ -1657,6 +2245,9 @@ export function createApiApp(options: CreateAppOptions = {}) {
           res.status(404).json({ error: 'Enquiry not found.' });
           return;
         }
+        await repo
+          .deleteNotificationsByReference('enquiry', id)
+          .catch(() => undefined);
         res.json({ ok: true });
         return;
       } catch {
@@ -1672,8 +2263,354 @@ export function createApiApp(options: CreateAppOptions = {}) {
       res.status(404).json({ error: 'Enquiry not found.' });
       return;
     }
+    if (Array.isArray(store.notifications)) {
+      store.notifications = store.notifications.filter(
+        (n) => !(n.type === 'enquiry' && n.referenceId === id),
+      );
+    }
     saveStore(store);
     res.json({ ok: true });
+  });
+
+  // Protected Phase 4 Admin Notification Center & Settings Endpoints
+  app.get('/api/admin/notifications', requireAdmin, async (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      const repo = resolveAdminRepo();
+      if (repo) {
+        const [schemaReady, notifications, settings, deliveryLogs] = await Promise.all([
+          repo.isNotificationsSchemaReady(),
+          repo.listAdminNotifications(60),
+          repo.getNotificationSettings(),
+          repo.listNotificationDeliveryLogs(25),
+        ]);
+        const unreadCount = notifications.filter((n) => !n.isRead).length;
+        res.json({
+          notifications,
+          unreadCount,
+          settings,
+          deliveryLogs,
+          envStatus: getNotificationEnvStatus(schemaReady),
+        });
+        return;
+      }
+
+      const store = loadStore();
+      const notifications = store.notifications || [];
+      const unreadCount = notifications.filter((n) => !n.isRead).length;
+      res.json({
+        notifications,
+        unreadCount,
+        settings: store.notificationSettings || { ...DEFAULT_NOTIFICATION_SETTINGS },
+        deliveryLogs: store.deliveryLogs || [],
+        envStatus: getNotificationEnvStatus(true),
+      });
+    } catch {
+      res.status(500).json({ error: 'Unable to load notifications.' });
+    }
+  });
+
+  app.post('/api/admin/notifications/mark-all-read', requireAdmin, async (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      const repo = resolveAdminRepo();
+      if (repo) {
+        await repo.markAllAdminNotificationsRead();
+        res.json({ ok: true, unreadCount: 0 });
+        return;
+      }
+
+      const store = loadStore();
+      const nowIso = new Date().toISOString();
+      store.notifications = (store.notifications || []).map((n) =>
+        n.isRead ? n : { ...n, isRead: true, readAt: nowIso },
+      );
+      saveStore(store);
+      res.json({ ok: true, unreadCount: 0 });
+    } catch {
+      res.status(500).json({ error: 'Unable to mark notifications as read.' });
+    }
+  });
+
+  app.patch('/api/admin/notifications/:id', requireAdmin, async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const id = sanitizeText(req.params.id, 80);
+    if (typeof req.body?.isRead !== 'boolean') {
+      res.status(400).json({ error: 'Valid isRead boolean is required.' });
+      return;
+    }
+    const isRead = req.body.isRead;
+    try {
+      const repo = resolveAdminRepo();
+      if (repo) {
+        const updated = await repo.setAdminNotificationRead(id, isRead);
+        if (!updated) {
+          res.status(404).json({ error: 'Notification not found.' });
+          return;
+        }
+        const all = await repo.listAdminNotifications(60);
+        res.json({
+          notification: updated,
+          unreadCount: all.filter((n) => !n.isRead).length,
+        });
+        return;
+      }
+
+      const store = loadStore();
+      const list = store.notifications || [];
+      const target = list.find((n) => n.id === id);
+      if (!target) {
+        res.status(404).json({ error: 'Notification not found.' });
+        return;
+      }
+      target.isRead = isRead;
+      target.readAt = isRead ? new Date().toISOString() : undefined;
+      saveStore(store);
+      res.json({
+        notification: target,
+        unreadCount: list.filter((n) => !n.isRead).length,
+      });
+    } catch {
+      res.status(500).json({ error: 'Unable to update notification.' });
+    }
+  });
+
+  app.put('/api/admin/notification-settings', requireAdmin, async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const rawEmail = typeof req.body?.ownerEmail === 'string' ? req.body.ownerEmail.trim() : '';
+    const validOwnerEmail = rawEmail ? normalizeEmailAddress(rawEmail) : '';
+    const emailEnabled = Boolean(req.body?.emailEnabled);
+    const notifyOnBooking = req.body?.notifyOnBooking !== false;
+    const notifyOnEnquiry = req.body?.notifyOnEnquiry !== false;
+    const customerConfirmationEnabled = req.body?.customerConfirmationEnabled !== false;
+
+    if (rawEmail && !validOwnerEmail) {
+      res.status(400).json({ error: 'Please enter a valid owner notification email address.' });
+      return;
+    }
+    if (emailEnabled && !validOwnerEmail) {
+      res.status(400).json({
+        error: 'Owner notification email is required when email notifications are enabled.',
+      });
+      return;
+    }
+
+    try {
+      const repo = resolveAdminRepo();
+      if (repo) {
+        const ready = await repo.isNotificationsSchemaReady();
+        if (!ready) {
+          res.status(503).json({
+            error:
+              'Notification tables are not created yet. Run supabase/migrations/003_notifications_system.sql in Supabase SQL Editor first.',
+          });
+          return;
+        }
+      }
+
+      const adapter = buildNotificationAdapter(repo);
+      const updated = await adapter.updateNotificationSettings({
+        ownerEmail: validOwnerEmail || '',
+        emailEnabled,
+        notifyOnBooking,
+        notifyOnEnquiry,
+        customerConfirmationEnabled,
+      });
+      res.json({ ok: true, settings: updated });
+    } catch (err) {
+      res.status(500).json({
+        error: err instanceof Error ? err.message : 'Unable to save notification settings.',
+      });
+    }
+  });
+
+  app.put('/api/admin/seo-settings', requireAdmin, async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const body = req.body as Partial<SeoSettings> | undefined;
+
+    const defaultTitleEn = sanitizeText(body?.defaultTitleEn, 120);
+    const defaultTitleHi = sanitizeText(body?.defaultTitleHi, 120);
+    const defaultDescriptionEn = sanitizeText(body?.defaultDescriptionEn, 320);
+    const defaultDescriptionHi = sanitizeText(body?.defaultDescriptionHi, 320);
+    const socialImage = sanitizeText(body?.socialImage, 320);
+
+    if (!defaultTitleEn || !defaultTitleHi || !defaultDescriptionEn || !defaultDescriptionHi) {
+      res.status(400).json({
+        error: 'Default English and Hindi SEO titles and meta descriptions are required.',
+      });
+      return;
+    }
+    if (socialImage && !isSafeHttpOrRelativeUrl(socialImage)) {
+      res.status(400).json({ error: 'Social sharing image must be a valid HTTP(S) or site-relative image URL.' });
+      return;
+    }
+
+    const canonicalDomain = normalizeCanonicalDomain(body?.canonicalDomain ?? '');
+    if (canonicalDomain === null) {
+      res.status(400).json({
+        error: 'Canonical domain must be blank or a valid HTTPS origin (for example https://bhawnawellness.in).',
+      });
+      return;
+    }
+
+    const gaMeasurementId = normalizeGaMeasurementId(body?.gaMeasurementId ?? '');
+    if (gaMeasurementId === null) {
+      res.status(400).json({
+        error: 'Google Analytics Measurement ID must match format G-XXXXXXXXXX.',
+      });
+      return;
+    }
+    const gaEnabled = Boolean(body?.gaEnabled);
+    if (gaEnabled && !gaMeasurementId) {
+      res.status(400).json({
+        error: 'Please enter a valid GA4 Measurement ID (G-XXXXXXXXXX) before enabling Google Analytics.',
+      });
+      return;
+    }
+
+    const gscVerificationCode = extractAndValidateGscCode(body?.gscVerificationCode ?? '');
+    if (gscVerificationCode === null) {
+      res.status(400).json({
+        error: 'Google Search Console verification code contains invalid characters or formatting.',
+      });
+      return;
+    }
+
+    const allowedRoutes = new Set(STATIC_PUBLIC_ROUTES.map((r) => r.path));
+    const cleanOverrides: Record<string, PageSeoOverride> = {};
+    if (body?.pageOverrides && typeof body.pageOverrides === 'object' && !Array.isArray(body.pageOverrides)) {
+      for (const [routeKey, rawVal] of Object.entries(body.pageOverrides)) {
+        if (!allowedRoutes.has(routeKey) || !rawVal || typeof rawVal !== 'object') continue;
+        cleanOverrides[routeKey] = {
+          titleEn: sanitizeText(rawVal.titleEn, 120),
+          titleHi: sanitizeText(rawVal.titleHi, 120),
+          descriptionEn: sanitizeText(rawVal.descriptionEn, 320),
+          descriptionHi: sanitizeText(rawVal.descriptionHi, 320),
+          noindex: Boolean(rawVal.noindex),
+        };
+      }
+    }
+
+    const validatedSeo: SeoSettings = {
+      defaultTitleEn,
+      defaultTitleHi,
+      defaultDescriptionEn,
+      defaultDescriptionHi,
+      socialImage: socialImage || DEFAULT_SEO_SETTINGS.socialImage,
+      canonicalDomain,
+      gaMeasurementId,
+      gaEnabled,
+      gaConsentRequired: body?.gaConsentRequired !== false,
+      gscVerificationCode,
+      indexingEnabled: Boolean(body?.indexingEnabled),
+      disallowPreviewHosts: body?.disallowPreviewHosts !== false,
+      pageOverrides: cleanOverrides,
+    };
+
+    try {
+      const repo = resolveAdminRepo();
+      if (repo) {
+        const ready = await repo.isSeoSchemaReady();
+        if (!ready) {
+          res.status(503).json({
+            error:
+              'SEO settings table is not created yet. Run supabase/migrations/004_seo_analytics.sql in Supabase SQL Editor first.',
+          });
+          return;
+        }
+        const saved = await repo.updateSeoSettings(validatedSeo);
+        publicSiteCache.invalidate();
+        res.json({ ok: true, seoSettings: saved });
+        return;
+      }
+
+      const store = loadStore();
+      store.seoSettings = validatedSeo;
+      saveStore(store);
+      publicSiteCache.invalidate();
+      res.json({ ok: true, seoSettings: validatedSeo });
+    } catch (err) {
+      res.status(500).json({
+        error: err instanceof Error ? err.message : 'Unable to save SEO settings.',
+      });
+    }
+  });
+
+  app.post('/api/admin/notifications/test-email', requireAdmin, async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    if (!checkRateLimit(`test-email:${ip}`, 5, 15 * 60 * 1000)) {
+      res.status(429).json({ error: 'Too many test email attempts. Please wait a few minutes.' });
+      return;
+    }
+
+    try {
+      const repo = resolveAdminRepo();
+      const adapter = buildNotificationAdapter(repo);
+      const currentSettings = await adapter.getNotificationSettings();
+      const requestedEmail =
+        typeof req.body?.ownerEmail === 'string' && req.body.ownerEmail.trim()
+          ? normalizeEmailAddress(req.body.ownerEmail)
+          : normalizeEmailAddress(currentSettings.ownerEmail);
+
+      if (!requestedEmail) {
+        res.status(400).json({
+          error: 'Please enter and save a valid Owner Notification Email before sending a test email.',
+        });
+        return;
+      }
+
+      const transport = resolveEmailTransport();
+      const cfg = getResendConfig();
+      const businessSettings = repo
+        ? (await repo.getPublicSiteData()).settings
+        : loadStore().siteData.settings;
+      const testMail = buildTestNotificationEmail(
+        requestedEmail,
+        businessSettings,
+        cfg.fromEmail,
+      );
+
+      const result = await sendEmailSafely({
+        adapter,
+        transport,
+        dedupeKey: `test_email:${Date.now()}:${crypto.randomBytes(3).toString('hex')}`,
+        notificationType: 'test_email',
+        referenceId: 'admin-test',
+        recipientEmail: requestedEmail,
+        subject: testMail.subject,
+        html: testMail.html,
+        text: testMail.text,
+        updateGlobalStatus: true,
+      });
+
+      const updatedSettings = await adapter.getNotificationSettings();
+      const deliveryLogs = repo
+        ? await repo.listNotificationDeliveryLogs(25)
+        : loadStore().deliveryLogs || [];
+
+      if (result.status !== 'sent') {
+        res.status(cfg.configured ? 502 : 400).json({
+          ok: false,
+          error: result.error || 'Unable to deliver test email.',
+          settings: updatedSettings,
+          deliveryLogs,
+        });
+        return;
+      }
+
+      res.json({
+        ok: true,
+        messageId: result.messageId,
+        settings: updatedSettings,
+        deliveryLogs,
+      });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Unable to send test email.',
+      });
+    }
   });
 
   // Protected CSV Exports (appointments & enquiries)
@@ -1837,6 +2774,7 @@ export function createApiApp(options: CreateAppOptions = {}) {
           res.status(404).json({ error: 'Media item not found.' });
           return;
         }
+        publicSiteCache.invalidate();
         res.json({ ok: true });
         return;
       } catch (err) {
@@ -1855,6 +2793,7 @@ export function createApiApp(options: CreateAppOptions = {}) {
     }
     store.siteData.media = store.siteData.media.filter((m) => m.id !== id);
     saveStore(store);
+    publicSiteCache.invalidate();
     res.json({ ok: true });
   });
 
@@ -1910,19 +2849,96 @@ export function createApiApp(options: CreateAppOptions = {}) {
 
 async function startServer() {
   const app = createApiApp();
+  const loadPublicSiteDataForSeo: () => Promise<SiteData> =
+    app.locals.loadPublicSiteDataForSeo ||
+    (async () => structuredClone(INITIAL_SITE_DATA));
 
   const isProd = process.env.NODE_ENV === 'production';
   if (!isProd) {
     const vite = await createViteServer({
       server: { middlewareMode: true },
-      appType: 'spa',
+      appType: 'custom',
     });
     app.use(vite.middlewares);
+
+    const indexPath = path.resolve(__dirname, 'index.html');
+    let cachedDevHtml = '';
+    let cachedDevMtime = 0;
+
+    app.get('*', async (req, res, next) => {
+      if (
+        req.path.startsWith('/api/') ||
+        req.path.startsWith('/uploads/') ||
+        /\.[a-z0-9]{1,8}$/i.test(req.path)
+      ) {
+        next();
+        return;
+      }
+      try {
+        const stat = fs.statSync(indexPath);
+        if (!cachedDevHtml || stat.mtimeMs !== cachedDevMtime) {
+          cachedDevHtml = fs.readFileSync(indexPath, 'utf8');
+          cachedDevMtime = stat.mtimeMs;
+        }
+        const siteData = await loadPublicSiteDataForSeo();
+        const lang: Language = req.query.lang === 'hi' ? 'hi' : 'en';
+        const { html: seoHtml, statusCode, headers } = applyRouteSeoToHtml(cachedDevHtml, {
+          pathname: req.path,
+          lang,
+          siteData,
+          requestOrigin: getRequestOriginSafe(req),
+        });
+        const transformed = await vite.transformIndexHtml(req.originalUrl, seoHtml);
+        for (const [key, val] of Object.entries(headers)) {
+          res.setHeader(key, val);
+        }
+        res.status(statusCode).setHeader('Content-Type', 'text/html; charset=utf-8').end(transformed);
+      } catch (err) {
+        next(err);
+      }
+    });
   } else {
     const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.resolve(distDir, 'index.html'));
+    const distTemplateHtml = fs.readFileSync(path.resolve(distDir, 'index.html'), 'utf8');
+    app.use(
+      express.static(distDir, {
+        index: false,
+        etag: true,
+        setHeaders: (res, filePath) => {
+          if (/\/assets\/[^/]+-[A-Za-z0-9_-]{6,}\.(?:js|css)$/i.test(filePath)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          } else if (/\.(?:webp|avif|png|jpe?g|svg|ico|woff2?)$/i.test(filePath)) {
+            res.setHeader(
+              'Cache-Control',
+              'public, max-age=604800, stale-while-revalidate=2592000',
+            );
+          } else {
+            res.setHeader('Cache-Control', 'public, max-age=300');
+          }
+        },
+      }),
+    );
+    app.get('*', async (req, res, next) => {
+      if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) {
+        res.status(404).end();
+        return;
+      }
+      try {
+        const siteData = await loadPublicSiteDataForSeo();
+        const lang: Language = req.query.lang === 'hi' ? 'hi' : 'en';
+        const { html, statusCode, headers } = applyRouteSeoToHtml(distTemplateHtml, {
+          pathname: req.path,
+          lang,
+          siteData,
+          requestOrigin: getRequestOriginSafe(req),
+        });
+        for (const [key, val] of Object.entries(headers)) {
+          res.setHeader(key, val);
+        }
+        res.status(statusCode).setHeader('Content-Type', 'text/html; charset=utf-8').end(html);
+      } catch (err) {
+        next(err);
+      }
     });
   }
 

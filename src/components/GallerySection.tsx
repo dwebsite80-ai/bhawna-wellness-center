@@ -105,6 +105,7 @@ export function GallerySection({ maxItems }: GallerySectionProps) {
                     src={item.url}
                     alt={item.altText}
                     objectPosition="center top"
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-103"
                   />
                 </div>
@@ -167,9 +168,11 @@ export function GallerySection({ maxItems }: GallerySectionProps) {
             </button>
 
             <div className="max-w-4xl w-full flex flex-col items-center gap-4">
-              <img
+              <SafeImage
                 src={activePhoto.url}
                 alt={activePhoto.altText}
+                loading="eager"
+                sizes="(max-width: 1024px) 100vw, 900px"
                 className="max-h-[75vh] w-auto rounded-xl object-contain"
               />
               <div className="text-center text-white max-w-2xl">

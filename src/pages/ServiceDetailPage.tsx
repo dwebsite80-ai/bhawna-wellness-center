@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CheckCircle2 } from 'lucide-react';
 import { useWellness } from '../context/WellnessContext';
@@ -7,6 +7,7 @@ import { PageHeaderBanner } from '../components/PageHeaderBanner';
 import { SafeImage } from '../components/SafeImage';
 import { BookingFormWidget } from '../components/BookingFormWidget';
 import { buildServiceEnquiryUrl } from '../utils/whatsapp';
+import { trackAnalyticsEvent } from '../utils/analytics';
 import { WhatsAppIcon } from '../components/WhatsAppIcon';
 
 export function ServiceDetailPage() {
@@ -16,19 +17,35 @@ export function ServiceDetailPage() {
 
   const service = services.find((s) => s.slug === slug);
 
+  useEffect(() => {
+    if (!service) return;
+    trackAnalyticsEvent(
+      'service_viewed',
+      {
+        service_slug: service.slug,
+        service_name: service.titleEn,
+        language: lang,
+      },
+      { dedupeKey: `service_viewed:${service.slug}` },
+    );
+  }, [service?.slug, service?.titleEn, lang]);
+
   if (!service) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-20 text-center space-y-4">
-        <h1 className="font-display font-bold text-3xl text-[#103D32]">
-          {lang === 'hi' ? 'सेवा उपलब्ध नहीं है' : 'Service Not Found'}
-        </h1>
-        <Link
-          to="/services"
-          className="inline-block px-5 py-3 rounded-xl bg-[#008C76] text-white btn-type text-sm"
-        >
-          {t.nav.allServices}
-        </Link>
-      </div>
+      <>
+        <SeoHead noindex />
+        <div className="max-w-4xl mx-auto px-4 py-20 text-center space-y-4">
+          <h1 className="font-display font-bold text-3xl text-[#103D32]">
+            {lang === 'hi' ? 'सेवा उपलब्ध नहीं है' : 'Service Not Found'}
+          </h1>
+          <Link
+            to="/services"
+            className="inline-block px-5 py-3 rounded-xl bg-[#008C76] text-white btn-type text-sm"
+          >
+            {t.nav.allServices}
+          </Link>
+        </div>
+      </>
     );
   }
 
@@ -39,10 +56,7 @@ export function ServiceDetailPage() {
 
   return (
     <>
-      <SeoHead
-        title={`${service.titleEn} in Saharsa – Bhawna Wellness Center`}
-        description={service.shortDescEn}
-      />
+      <SeoHead />
       <PageHeaderBanner
         title={title}
         subtitle={lang === 'hi' ? service.shortDescHi : service.shortDescEn}
@@ -56,7 +70,11 @@ export function ServiceDetailPage() {
             <div className="lg:col-span-6 rounded-3xl overflow-hidden border border-[#103D32]/10 aspect-[4/3]">
               <SafeImage
                 src={service.image}
-                alt={title}
+                alt={
+                  lang === 'hi'
+                    ? `${title} – भावना वेलनेस सेंटर, सहरसा`
+                    : `${title} – Bhawna Wellness Center Saharsa`
+                }
                 objectPosition="center top"
                 className="w-full h-full object-cover"
               />
@@ -96,6 +114,12 @@ export function ServiceDetailPage() {
                   href={buildServiceEnquiryUrl(service.titleEn, settings.whatsappNumber)}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() =>
+                    trackAnalyticsEvent('whatsapp_click', {
+                      location: 'service_detail',
+                      service_slug: service.slug,
+                    })
+                  }
                   className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#008C76] hover:bg-[#075B60] text-white btn-type text-sm transition-colors"
                 >
                   <WhatsAppIcon className="w-4 h-4 text-white" />

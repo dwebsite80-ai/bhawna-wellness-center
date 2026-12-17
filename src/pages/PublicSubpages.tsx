@@ -20,10 +20,7 @@ export function AboutPage() {
   const { t } = useWellness();
   return (
     <>
-      <SeoHead
-        title="About Bhawna Wellness Center – Saharsa, Bihar"
-        description="Meet our coaches and explore Bhawna Wellness Center's mission, vision, and 80% Nutrition + 20% Exercise lifestyle philosophy in Saharsa."
-      />
+      <SeoHead />
       <PageHeaderBanner
         title={t.sections.aboutHeading}
         subtitle={t.sections.aboutSub}
@@ -39,10 +36,7 @@ export function ServicesPage() {
   const { t } = useWellness();
   return (
     <>
-      <SeoHead
-        title="Wellness Services in Saharsa – Bhawna Wellness Center"
-        description="Weight loss, weight gain, weight management, fitness guidance, BMI & BP wellness checkup, healthy breakfast, and American Tea in Saharsa."
-      />
+      <SeoHead />
       <PageHeaderBanner
         title={t.sections.servicesHeading}
         subtitle={t.sections.servicesSub}
@@ -58,10 +52,7 @@ export function ProgramsPage() {
   const { t } = useWellness();
   return (
     <>
-      <SeoHead
-        title="Wellness Programs in Saharsa – Bhawna Wellness Center"
-        description="Structured Weight Loss, Weight Gain, Fitness & Active Lifestyle, and Healthy Nutrition programs at Bhawna Wellness Center, Saharsa."
-      />
+      <SeoHead />
       <PageHeaderBanner
         title={t.sections.programsHeading}
         subtitle={t.sections.programsSub}
@@ -77,10 +68,7 @@ export function ToolsPage() {
   const { t } = useWellness();
   return (
     <>
-      <SeoHead
-        title="Health & Fitness Calculators – BMI, BMR, Calories & Water Intake"
-        description="Free browser-based BMI, Mifflin-St Jeor BMR, daily calories, healthy weight range, protein, water intake, and body fat calculators."
-      />
+      <SeoHead />
       <PageHeaderBanner
         title={t.sections.toolsHeading}
         subtitle={t.sections.toolsSub}
@@ -96,10 +84,7 @@ export function AssessmentPage() {
   const { t } = useWellness();
   return (
     <>
-      <SeoHead
-        title="Personalized Wellness Assessment – Bhawna Wellness Center"
-        description="Complete a quick 6-step lifestyle and nutrition assessment with instant general wellness guidance."
-      />
+      <SeoHead />
       <PageHeaderBanner
         title={t.sections.assessmentHeading}
         subtitle={t.sections.assessmentSub}
@@ -114,10 +99,7 @@ export function BreakfastTeaPage() {
   const { t } = useWellness();
   return (
     <>
-      <SeoHead
-        title="Healthy Breakfast & American Tea in Saharsa – Bhawna Wellness Center"
-        description="Visit Shivpuri Dhala, Saharsa during morning (6:30 AM – 9:00 AM) and evening (4:00 PM – 7:00 PM) sessions for Healthy Breakfast shakes and American Tea."
-      />
+      <SeoHead />
       <PageHeaderBanner
         title={t.sections.breakfastHeading}
         subtitle={t.sections.breakfastSub}
@@ -133,10 +115,7 @@ export function ProductsPage() {
   const { t } = useWellness();
   return (
     <>
-      <SeoHead
-        title="Nutrition Products & Trial Packs – Bhawna Wellness Center Saharsa"
-        description="Explore authentic nutrition club offerings, American Tea, Healthy Breakfast shakes, and our ₹899 Wellness Trial Pack in Saharsa."
-      />
+      <SeoHead />
       <PageHeaderBanner
         title={t.sections.productsHeading}
         subtitle={t.sections.productsSub}
@@ -152,10 +131,7 @@ export function GalleryPage() {
   const { t } = useWellness();
   return (
     <>
-      <SeoHead
-        title="Photo Gallery – Bhawna Wellness Center Saharsa"
-        description="View authentic photos of Bhawna Wellness Center's community sessions, consultation desk, team coaches, and beverage station in Saharsa."
-      />
+      <SeoHead />
       <PageHeaderBanner
         title={t.sections.galleryHeading}
         subtitle={t.sections.gallerySub}
@@ -171,10 +147,7 @@ export function BlogPage() {
   const { t } = useWellness();
   return (
     <>
-      <SeoHead
-        title="Wellness Blog – Nutrition & Healthy Habits | Bhawna Wellness Center"
-        description="Read practical, evidence-based articles on balanced nutrition, BMI awareness, and daily healthy habits."
-      />
+      <SeoHead />
       <PageHeaderBanner
         title={t.sections.blogHeading}
         subtitle={t.sections.blogSub}
@@ -190,10 +163,7 @@ export function BookPage() {
   const { t } = useWellness();
   return (
     <>
-      <SeoHead
-        title="Book Wellness Consultation in Saharsa – Bhawna Wellness Center"
-        description="Schedule your wellness consultation or send a pre-filled WhatsApp enquiry to Bhawna Wellness Center, Shivpuri Dhala, Saharsa."
-      />
+      <SeoHead />
       <PageHeaderBanner
         title={t.booking.title}
         subtitle={t.booking.subtitle}
@@ -212,10 +182,7 @@ export function ContactPage() {
   const { t } = useWellness();
   return (
     <>
-      <SeoHead
-        title="Contact Us & Directions – Bhawna Wellness Center, Shivpuri Dhala, Saharsa"
-        description="Address: Shivpuri Dhala, Saharsa, Bihar 852201. Call +91 8084630340 or +91 9955177407. Open 6:30 AM – 9:00 AM and 4:00 PM – 7:00 PM."
-      />
+      <SeoHead />
       <PageHeaderBanner
         title={t.sections.contactHeading}
         subtitle={t.sections.contactSub}
@@ -230,10 +197,7 @@ export function FaqPage() {
   const { t } = useWellness();
   return (
     <>
-      <SeoHead
-        title="Frequently Asked Questions – Bhawna Wellness Center Saharsa"
-        description="Find answers about session timings, wellness checkups, weight management guidance, and booking at Bhawna Wellness Center."
-      />
+      <SeoHead />
       <PageHeaderBanner
         title={t.sections.faqHeading}
         subtitle={t.sections.faqSub}

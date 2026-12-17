@@ -6,21 +6,33 @@ import {
 } from './supabaseClient';
 import { INITIAL_SITE_DATA } from '../data/seedContent';
 import type {
+  AdminNotificationItem,
   AppointmentRecord,
   AppointmentStatus,
   BlogPost,
   BusinessSettings,
   ContactEnquiry,
+  EmailDeliveryStatus,
   FaqItem,
   MediaAsset,
+  NotificationDeliveryLogItem,
+  NotificationSettings,
+  NotificationType,
   NutritionProduct,
   OfferItem,
+  PageSeoOverride,
   ReviewItem,
+  SeoSettings,
   ServiceItem,
   SiteData,
   TransformationItem,
   WellnessProgram,
 } from '../types/wellness';
+import {
+  createDeliveryLogId,
+  DEFAULT_NOTIFICATION_SETTINGS,
+} from '../services/notificationsService';
+import { DEFAULT_SEO_SETTINGS } from '../utils/seo';
 
 const CATEGORY_HI_MAP: Record<string, string> = {
   'Healthy Breakfast': 'हेल्दी ब्रेकफास्ट',
@@ -289,6 +301,7 @@ export function mapAppointmentFromRow(r: Record<string, unknown>): AppointmentRe
     bookingRef: r.booking_ref ? String(r.booking_ref) : undefined,
     fullName: String(r.full_name),
     mobileNumber: String(r.mobile_number),
+    customerEmail: r.customer_email ? String(r.customer_email) : undefined,
     service: String(r.service),
     preferredDate: String(r.preferred_date),
     preferredTime: String(r.preferred_time),
@@ -317,6 +330,80 @@ function assertOk<T>(result: { data: T; error: { message: string } | null }, con
     throw new Error(`Supabase ${context}: ${result.error.message}`);
   }
   return result.data;
+}
+
+function isMissingRelationOrColumnError(err: { message?: string; code?: string } | null | undefined): boolean {
+  if (!err) return false;
+  const msg = (err.message || '').toLowerCase();
+  const code = (err.code || '').toUpperCase();
+  return (
+    code === '42P01' ||
+    code === '42703' ||
+    code === 'PGRST204' ||
+    code === 'PGRST205' ||
+    msg.includes('does not exist') ||
+    msg.includes('could not find the') ||
+    msg.includes('schema cache')
+  );
+}
+
+function mapNotificationFromRow(r: Record<string, unknown>): AdminNotificationItem {
+  return {
+    id: String(r.id),
+    eventKey: String(r.event_key),
+    type: r.type === 'enquiry' ? 'enquiry' : 'appointment',
+    referenceId: String(r.reference_id),
+    customerName: String(r.customer_name),
+    summary: String(r.summary),
+    recordStatus: String(r.record_status || 'Pending'),
+    isRead: Boolean(r.is_read),
+    readAt: r.read_at ? String(r.read_at) : undefined,
+    createdAt: String(r.created_at),
+  };
+}
+
+function mapNotificationSettingsFromRow(r: Record<string, unknown> | null): NotificationSettings {
+  if (!r) return { ...DEFAULT_NOTIFICATION_SETTINGS };
+  const rawStatus = String(r.last_email_status || 'idle');
+  const lastEmailStatus: EmailDeliveryStatus =
+    rawStatus === 'sent' || rawStatus === 'failed' || rawStatus === 'skipped' ? rawStatus : 'idle';
+  return {
+    ownerEmail: String(r.owner_email || ''),
+    emailEnabled: Boolean(r.email_enabled),
+    notifyOnBooking: r.notify_on_booking !== false,
+    notifyOnEnquiry: r.notify_on_enquiry !== false,
+    customerConfirmationEnabled: r.customer_confirmation_enabled !== false,
+    lastEmailStatus,
+    lastEmailAt: r.last_email_at ? String(r.last_email_at) : undefined,
+    lastEmailError: String(r.last_email_error || ''),
+  };
+}
+
+function mapDeliveryLogFromRow(r: Record<string, unknown>): NotificationDeliveryLogItem {
+  const statusRaw = String(r.status || 'skipped');
+  const status: NotificationDeliveryLogItem['status'] =
+    statusRaw === 'sent' || statusRaw === 'failed' ? statusRaw : 'skipped';
+  const typeRaw = String(r.notification_type || 'owner_booking');
+  const notificationType: NotificationDeliveryLogItem['notificationType'] =
+    typeRaw === 'owner_enquiry' ||
+    typeRaw === 'customer_booking_confirmation' ||
+    typeRaw === 'test_email'
+      ? typeRaw
+      : 'owner_booking';
+
+  return {
+    id: String(r.id),
+    dedupeKey: String(r.dedupe_key),
+    channel: 'email',
+    notificationType,
+    referenceId: String(r.reference_id || ''),
+    recipientMasked: String(r.recipient_masked || ''),
+    subject: String(r.subject || ''),
+    status,
+    providerMessageId: r.provider_message_id ? String(r.provider_message_id) : undefined,
+    errorMessage: r.error_message ? String(r.error_message) : undefined,
+    createdAt: String(r.created_at),
+  };
 }
 
 export function createSupabaseRepository(supabase: SupabaseClient) {
@@ -399,27 +486,79 @@ export function createSupabaseRepository(supabase: SupabaseClient) {
       blogRes,
       faqsRes,
       offersRes,
+      seo,
     ] = await Promise.all([
-      supabase.from('business_settings').select('*').eq('id', 'default').maybeSingle(),
-      supabase.from('services').select('*').eq('published', true).order('sort_order', { ascending: true }),
-      supabase.from('wellness_programs').select('*').eq('published', true).order('sort_order', { ascending: true }),
-      supabase.from('products').select('*').eq('published', true).order('sort_order', { ascending: true }),
+      supabase
+        .from('business_settings')
+        .select(
+          'business_name, hindi_name, logo_url, tagline_en, tagline_hi, secondary_tagline_en, secondary_tagline_hi, address, address_hi, primary_phone, secondary_phone, whatsapp_number, morning_hours, evening_hours, all_age_note_en, all_age_note_hi, google_maps_url, google_business_profile_url, instagram_url, facebook_url, youtube_url, hero_headline_en, hero_headline_hi, hero_subtext_en, hero_subtext_hi, hero_image, about_image, breakfast_image, tea_image, independent_associate_notice_en, independent_associate_notice_hi',
+        )
+        .eq('id', 'default')
+        .maybeSingle(),
+      supabase
+        .from('services')
+        .select(
+          'id, slug, title_en, title_hi, short_desc_en, short_desc_hi, full_desc_en, full_desc_hi, objectives_en, objectives_hi, suitable_for_en, suitable_for_hi, faqs, image, icon_name, published, featured',
+        )
+        .eq('published', true)
+        .order('sort_order', { ascending: true }),
+      supabase
+        .from('wellness_programs')
+        .select(
+          'id, slug, title_en, title_hi, overview_en, overview_hi, objectives_en, objectives_hi, audience_en, audience_hi, process_en, process_hi, duration_label, price_label, image, published',
+        )
+        .eq('published', true)
+        .order('sort_order', { ascending: true }),
+      supabase
+        .from('products')
+        .select(
+          'id, slug, category, name_en, name_hi, description_en, description_hi, highlights_en, highlights_hi, serving_note_en, serving_note_hi, price, image, published',
+        )
+        .eq('published', true)
+        .order('sort_order', { ascending: true }),
       supabase
         .from('media_library')
-        .select('*')
+        .select(
+          'id, url, storage_bucket, storage_path, visibility, caption_en, caption_hi, alt_text, category, placement, aspect_ratio, published, sort_order',
+        )
         .eq('published', true)
         .eq('visibility', 'public')
         .order('sort_order', { ascending: true }),
-      supabase.from('testimonials').select('*').eq('published', true).order('review_date', { ascending: false }),
+      supabase
+        .from('testimonials')
+        .select(
+          'id, author_name, rating, review_date, comment_en, comment_hi, program_tag, photo_url, published',
+        )
+        .eq('published', true)
+        .order('review_date', { ascending: false }),
       supabase
         .from('customer_transformations')
-        .select('*')
+        .select(
+          'id, customer_name, focus_area, timeframe, story_en, story_hi, before_image, after_image, permission_confirmed, published',
+        )
         .eq('published', true)
         .eq('permission_confirmed', true)
         .order('created_at', { ascending: false }),
-      supabase.from('blog_posts').select('*').eq('published', true).order('published_at', { ascending: false }),
-      supabase.from('faqs').select('*').eq('published', true).order('sort_order', { ascending: true }),
-      supabase.from('offers').select('*').eq('published', true).order('sort_order', { ascending: true }),
+      supabase
+        .from('blog_posts')
+        .select(
+          'id, slug, title_en, title_hi, excerpt_en, excerpt_hi, content_en, content_hi, category, cover_image, published_at, read_minutes, featured, published',
+        )
+        .eq('published', true)
+        .order('published_at', { ascending: false }),
+      supabase
+        .from('faqs')
+        .select('id, question_en, question_hi, answer_en, answer_hi, category, published')
+        .eq('published', true)
+        .order('sort_order', { ascending: true }),
+      supabase
+        .from('offers')
+        .select(
+          'id, title_en, title_hi, subtitle_en, subtitle_hi, price_label, details_en, details_hi, valid_until, image, published',
+        )
+        .eq('published', true)
+        .order('sort_order', { ascending: true }),
+      getSeoSettings(),
     ]);
 
     const settingsRow = assertOk(settingsRes, 'get business_settings');
@@ -437,6 +576,7 @@ export function createSupabaseRepository(supabase: SupabaseClient) {
 
     return {
       settings: mapSettingsFromRow(settingsRow),
+      seo,
       services,
       programs,
       products,
@@ -474,6 +614,7 @@ export function createSupabaseRepository(supabase: SupabaseClient) {
       offersRes,
       appointmentsRes,
       enquiriesRes,
+      seo,
     ] = await Promise.all([
       supabase.from('business_settings').select('*').eq('id', 'default').maybeSingle(),
       supabase.from('services').select('*').order('sort_order', { ascending: true }),
@@ -487,6 +628,7 @@ export function createSupabaseRepository(supabase: SupabaseClient) {
       supabase.from('offers').select('*').order('sort_order', { ascending: true }),
       supabase.from('appointments').select('*').order('created_at', { ascending: false }),
       supabase.from('enquiries').select('*').order('created_at', { ascending: false }),
+      getSeoSettings(),
     ]);
 
     const settingsRow = assertOk(settingsRes, 'admin business_settings');
@@ -511,6 +653,7 @@ export function createSupabaseRepository(supabase: SupabaseClient) {
     return {
       siteData: {
         settings: mapSettingsFromRow(settingsRow),
+        seo,
         services: (assertOk(servicesRes, 'admin services') || []).map(mapServiceFromRow),
         programs: (assertOk(programsRes, 'admin programs') || []).map(mapProgramFromRow),
         products: (assertOk(productsRes, 'admin products') || []).map(mapProductFromRow),
@@ -756,12 +899,34 @@ export function createSupabaseRepository(supabase: SupabaseClient) {
       }
     }
 
-    return (await getAdminOverview()).siteData;
+    const [seo, hydratedMedia] = await Promise.all([
+      getSeoSettings(),
+      Promise.all(
+        siteData.media.map(async (item) => {
+          if (
+            item.visibility === 'private' &&
+            item.storageBucket === PRIVATE_MEDIA_BUCKET &&
+            item.storagePath
+          ) {
+            const signed = await resolveSignedUrl(item.storageBucket, item.storagePath);
+            return signed ? { ...item, url: signed } : item;
+          }
+          return item;
+        }),
+      ),
+    ]);
+
+    return {
+      ...siteData,
+      media: hydratedMedia,
+      seo,
+    };
   }
 
   async function createAppointment(input: {
     fullName: string;
     mobileNumber: string;
+    customerEmail?: string;
     service: string;
     preferredDate: string;
     preferredTime: string;
@@ -791,29 +956,49 @@ export function createSupabaseRepository(supabase: SupabaseClient) {
       if (srvHi?.id) matchedServiceId = String(srvHi.id);
     }
 
-    const inserted = assertOk(
-      await supabase
-        .from('appointments')
-        .insert({
-          id,
-          booking_ref: bookingRef,
-          full_name: input.fullName,
-          mobile_number: input.mobileNumber,
-          service_id: matchedServiceId,
-          service: input.service,
-          preferred_date: input.preferredDate,
-          preferred_time: input.preferredTime,
-          message: input.message,
-          consent: true,
-          status: 'Pending',
-          notes: '',
-        })
-        .select('*')
-        .single(),
-      'insert appointment',
-    );
+    const basePayload = {
+      id,
+      booking_ref: bookingRef,
+      full_name: input.fullName,
+      mobile_number: input.mobileNumber,
+      service_id: matchedServiceId,
+      service: input.service,
+      preferred_date: input.preferredDate,
+      preferred_time: input.preferredTime,
+      message: input.message,
+      consent: true,
+      status: 'Pending',
+      notes: '',
+    };
 
-    return mapAppointmentFromRow(inserted);
+    const withEmailRes = await supabase
+      .from('appointments')
+      .insert({
+        ...basePayload,
+        customer_email: input.customerEmail || '',
+      })
+      .select('*')
+      .single();
+
+    if (!withEmailRes.error && withEmailRes.data) {
+      const mapped = mapAppointmentFromRow(withEmailRes.data);
+      if (input.customerEmail && !mapped.customerEmail) {
+        mapped.customerEmail = input.customerEmail;
+      }
+      return mapped;
+    }
+
+    if (withEmailRes.error && isMissingRelationOrColumnError(withEmailRes.error)) {
+      const fallbackInserted = assertOk(
+        await supabase.from('appointments').insert(basePayload).select('*').single(),
+        'insert appointment',
+      );
+      const mapped = mapAppointmentFromRow(fallbackInserted);
+      if (input.customerEmail) mapped.customerEmail = input.customerEmail;
+      return mapped;
+    }
+
+    throw new Error(`Supabase insert appointment: ${withEmailRes.error?.message || 'Insert failed'}`);
   }
 
   async function updateAppointment(
@@ -1023,6 +1208,298 @@ export function createSupabaseRepository(supabase: SupabaseClient) {
     }
   }
 
+  async function isNotificationsSchemaReady(): Promise<boolean> {
+    try {
+      const [notifRes, settingsRes, logRes] = await Promise.all([
+        supabase.from('admin_notifications').select('id', { count: 'exact', head: true }),
+        supabase.from('notification_settings').select('id', { count: 'exact', head: true }),
+        supabase.from('notification_delivery_logs').select('id', { count: 'exact', head: true }),
+      ]);
+      return !notifRes.error && !settingsRes.error && !logRes.error;
+    } catch {
+      return false;
+    }
+  }
+
+  async function getNotificationSettings(): Promise<NotificationSettings> {
+    const { data, error } = await supabase
+      .from('notification_settings')
+      .select('*')
+      .eq('id', 'default')
+      .maybeSingle();
+    if (error) {
+      if (isMissingRelationOrColumnError(error)) {
+        return { ...DEFAULT_NOTIFICATION_SETTINGS };
+      }
+      throw new Error(`Supabase get notification_settings: ${error.message}`);
+    }
+    return mapNotificationSettingsFromRow(data);
+  }
+
+  async function updateNotificationSettings(
+    patch: Partial<NotificationSettings>,
+  ): Promise<NotificationSettings> {
+    const current = await getNotificationSettings();
+    const merged: NotificationSettings = {
+      ...current,
+      ...patch,
+    };
+    const row = {
+      id: 'default',
+      owner_email: merged.ownerEmail,
+      email_enabled: Boolean(merged.emailEnabled),
+      notify_on_booking: Boolean(merged.notifyOnBooking),
+      notify_on_enquiry: Boolean(merged.notifyOnEnquiry),
+      customer_confirmation_enabled: Boolean(merged.customerConfirmationEnabled),
+      last_email_status: merged.lastEmailStatus,
+      last_email_at: merged.lastEmailAt || null,
+      last_email_error: merged.lastEmailError || '',
+    };
+    const { data, error } = await supabase
+      .from('notification_settings')
+      .upsert(row, { onConflict: 'id' })
+      .select('*')
+      .single();
+    if (error) {
+      throw new Error(`Supabase update notification_settings: ${error.message}`);
+    }
+    return mapNotificationSettingsFromRow(data);
+  }
+
+  async function listAdminNotifications(limit = 60): Promise<AdminNotificationItem[]> {
+    const { data, error } = await supabase
+      .from('admin_notifications')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (error) {
+      if (isMissingRelationOrColumnError(error)) return [];
+      throw new Error(`Supabase list admin_notifications: ${error.message}`);
+    }
+    return (data || []).map(mapNotificationFromRow);
+  }
+
+  async function createAdminNotification(input: {
+    eventKey: string;
+    type: NotificationType;
+    referenceId: string;
+    customerName: string;
+    summary: string;
+    recordStatus: string;
+  }): Promise<AdminNotificationItem | null> {
+    const id = `ntf-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+    const { data, error } = await supabase
+      .from('admin_notifications')
+      .upsert(
+        {
+          id,
+          event_key: input.eventKey,
+          type: input.type,
+          reference_id: input.referenceId,
+          customer_name: input.customerName,
+          summary: input.summary,
+          record_status: input.recordStatus,
+          is_read: false,
+        },
+        { onConflict: 'event_key', ignoreDuplicates: true },
+      )
+      .select('*')
+      .maybeSingle();
+
+    if (error) {
+      if (isMissingRelationOrColumnError(error)) return null;
+      throw new Error(`Supabase create admin_notification: ${error.message}`);
+    }
+    return data ? mapNotificationFromRow(data) : null;
+  }
+
+  async function setAdminNotificationRead(
+    id: string,
+    isRead: boolean,
+  ): Promise<AdminNotificationItem | null> {
+    const { data, error } = await supabase
+      .from('admin_notifications')
+      .update({
+        is_read: isRead,
+        read_at: isRead ? new Date().toISOString() : null,
+      })
+      .eq('id', id)
+      .select('*')
+      .maybeSingle();
+    if (error) {
+      throw new Error(`Supabase update admin_notification: ${error.message}`);
+    }
+    return data ? mapNotificationFromRow(data) : null;
+  }
+
+  async function markAllAdminNotificationsRead(): Promise<void> {
+    const { error } = await supabase
+      .from('admin_notifications')
+      .update({
+        is_read: true,
+        read_at: new Date().toISOString(),
+      })
+      .eq('is_read', false);
+    if (error && !isMissingRelationOrColumnError(error)) {
+      throw new Error(`Supabase mark all notifications read: ${error.message}`);
+    }
+  }
+
+  async function syncNotificationStatusByReference(
+    type: NotificationType,
+    referenceId: string,
+    recordStatus: string,
+  ): Promise<void> {
+    const { error } = await supabase
+      .from('admin_notifications')
+      .update({ record_status: recordStatus })
+      .eq('type', type)
+      .eq('reference_id', referenceId);
+    if (error && !isMissingRelationOrColumnError(error)) {
+      throw new Error(`Supabase sync notification status: ${error.message}`);
+    }
+  }
+
+  async function deleteNotificationsByReference(
+    type: NotificationType,
+    referenceId: string,
+  ): Promise<void> {
+    const { error } = await supabase
+      .from('admin_notifications')
+      .delete()
+      .eq('type', type)
+      .eq('reference_id', referenceId);
+    if (error && !isMissingRelationOrColumnError(error)) {
+      throw new Error(`Supabase delete notifications by reference: ${error.message}`);
+    }
+  }
+
+  async function listNotificationDeliveryLogs(limit = 25): Promise<NotificationDeliveryLogItem[]> {
+    const { data, error } = await supabase
+      .from('notification_delivery_logs')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (error) {
+      if (isMissingRelationOrColumnError(error)) return [];
+      throw new Error(`Supabase list notification_delivery_logs: ${error.message}`);
+    }
+    return (data || []).map(mapDeliveryLogFromRow);
+  }
+
+  async function hasDeliveryLog(dedupeKey: string): Promise<boolean> {
+    const { data, error } = await supabase
+      .from('notification_delivery_logs')
+      .select('id, status')
+      .eq('dedupe_key', dedupeKey)
+      .eq('status', 'sent')
+      .maybeSingle();
+    if (error) {
+      if (isMissingRelationOrColumnError(error)) return false;
+      throw new Error(`Supabase check delivery log: ${error.message}`);
+    }
+    return Boolean(data?.id);
+  }
+
+  async function recordDeliveryLog(
+    entry: Omit<NotificationDeliveryLogItem, 'id' | 'createdAt'>,
+  ): Promise<void> {
+    const id = createDeliveryLogId(entry.dedupeKey);
+    const { error } = await supabase.from('notification_delivery_logs').upsert(
+      {
+        id,
+        dedupe_key: entry.dedupeKey,
+        channel: entry.channel,
+        notification_type: entry.notificationType,
+        reference_id: entry.referenceId,
+        recipient_masked: entry.recipientMasked,
+        subject: entry.subject,
+        status: entry.status,
+        provider_message_id: entry.providerMessageId || '',
+        error_message: entry.errorMessage || '',
+      },
+      { onConflict: 'dedupe_key' },
+    );
+    if (error && !isMissingRelationOrColumnError(error)) {
+      throw new Error(`Supabase record delivery log: ${error.message}`);
+    }
+  }
+
+  function mapSeoSettingsFromRow(r: Record<string, unknown> | null): SeoSettings {
+    if (!r) return structuredClone(DEFAULT_SEO_SETTINGS);
+    const rawOverrides =
+      r.page_overrides && typeof r.page_overrides === 'object' && !Array.isArray(r.page_overrides)
+        ? (r.page_overrides as Record<string, PageSeoOverride>)
+        : {};
+    return {
+      defaultTitleEn: String(r.default_title_en || DEFAULT_SEO_SETTINGS.defaultTitleEn),
+      defaultTitleHi: String(r.default_title_hi || DEFAULT_SEO_SETTINGS.defaultTitleHi),
+      defaultDescriptionEn: String(
+        r.default_description_en || DEFAULT_SEO_SETTINGS.defaultDescriptionEn,
+      ),
+      defaultDescriptionHi: String(
+        r.default_description_hi || DEFAULT_SEO_SETTINGS.defaultDescriptionHi,
+      ),
+      socialImage: String(r.social_image || DEFAULT_SEO_SETTINGS.socialImage),
+      canonicalDomain: String(r.canonical_domain || ''),
+      gaMeasurementId: String(r.ga_measurement_id || ''),
+      gaEnabled: Boolean(r.ga_enabled),
+      gaConsentRequired: r.ga_consent_required !== false,
+      gscVerificationCode: String(r.gsc_verification_code || ''),
+      indexingEnabled: Boolean(r.indexing_enabled),
+      disallowPreviewHosts: r.disallow_preview_hosts !== false,
+      pageOverrides: rawOverrides,
+    };
+  }
+
+  async function isSeoSchemaReady(): Promise<boolean> {
+    const res = await supabase.from('seo_settings').select('id').eq('id', 'default').maybeSingle();
+    return !res.error || !isMissingRelationOrColumnError(res.error);
+  }
+
+  async function getSeoSettings(): Promise<SeoSettings> {
+    const { data, error } = await supabase
+      .from('seo_settings')
+      .select('*')
+      .eq('id', 'default')
+      .maybeSingle();
+    if (error) {
+      if (isMissingRelationOrColumnError(error)) {
+        return structuredClone(DEFAULT_SEO_SETTINGS);
+      }
+      throw new Error(`Supabase get seo_settings: ${error.message}`);
+    }
+    return mapSeoSettingsFromRow(data);
+  }
+
+  async function updateSeoSettings(next: SeoSettings): Promise<SeoSettings> {
+    const payload = {
+      id: 'default',
+      default_title_en: next.defaultTitleEn,
+      default_title_hi: next.defaultTitleHi,
+      default_description_en: next.defaultDescriptionEn,
+      default_description_hi: next.defaultDescriptionHi,
+      social_image: next.socialImage,
+      canonical_domain: next.canonicalDomain,
+      ga_measurement_id: next.gaMeasurementId,
+      ga_enabled: Boolean(next.gaEnabled),
+      ga_consent_required: Boolean(next.gaConsentRequired),
+      gsc_verification_code: next.gscVerificationCode,
+      indexing_enabled: Boolean(next.indexingEnabled),
+      disallow_preview_hosts: Boolean(next.disallowPreviewHosts),
+      page_overrides: next.pageOverrides || {},
+    };
+    const { data, error } = await supabase
+      .from('seo_settings')
+      .upsert(payload, { onConflict: 'id' })
+      .select('*')
+      .single();
+    if (error) {
+      throw new Error(`Supabase update seo_settings: ${error.message}`);
+    }
+    return mapSeoSettingsFromRow(data);
+  }
+
   async function exportLiveBackup(): Promise<{
     exportedAt: string;
     source: 'supabase';
@@ -1030,6 +1507,9 @@ export function createSupabaseRepository(supabase: SupabaseClient) {
     siteData: SiteData;
     appointments: AppointmentRecord[];
     enquiries: ContactEnquiry[];
+    notifications?: AdminNotificationItem[];
+    notificationSettings?: NotificationSettings;
+    seoSettings?: SeoSettings;
   }> {
     const [
       settingsRes,
@@ -1079,6 +1559,14 @@ export function createSupabaseRepository(supabase: SupabaseClient) {
     );
     const enquiries = (assertOk(enquiriesRes, 'backup enquiries') || []).map(mapEnquiryFromRow);
 
+    const notificationsSchema = await isNotificationsSchemaReady();
+    const notifications = notificationsSchema ? await listAdminNotifications(200) : [];
+    const notificationSettings = notificationsSchema
+      ? await getNotificationSettings()
+      : undefined;
+    const seoSchema = await isSeoSchemaReady();
+    const seoSettings = seoSchema ? await getSeoSettings() : undefined;
+
     return {
       exportedAt: new Date().toISOString(),
       source: 'supabase',
@@ -1094,10 +1582,13 @@ export function createSupabaseRepository(supabase: SupabaseClient) {
         offers: siteData.offers.length,
         appointments: appointments.length,
         enquiries: enquiries.length,
+        notifications: notifications.length,
       },
       siteData,
       appointments,
       enquiries,
+      ...(notificationsSchema ? { notifications, notificationSettings } : {}),
+      ...(seoSchema ? { seoSettings } : {}),
     };
   }
 
@@ -1118,6 +1609,21 @@ export function createSupabaseRepository(supabase: SupabaseClient) {
     deleteMediaAsset,
     verifyConnection,
     exportLiveBackup,
+    isNotificationsSchemaReady,
+    getNotificationSettings,
+    updateNotificationSettings,
+    listAdminNotifications,
+    createAdminNotification,
+    setAdminNotificationRead,
+    markAllAdminNotificationsRead,
+    syncNotificationStatusByReference,
+    deleteNotificationsByReference,
+    listNotificationDeliveryLogs,
+    hasDeliveryLog,
+    recordDeliveryLog,
+    isSeoSchemaReady,
+    getSeoSettings,
+    updateSeoSettings,
   };
 }
 

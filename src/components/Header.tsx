@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useWellness } from '../context/WellnessContext';
 import { buildWhatsAppUrl, formatTelHref } from '../utils/whatsapp';
+import { trackAnalyticsEvent } from '../utils/analytics';
 import { BrandMark } from './BrandMark';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
@@ -76,6 +77,7 @@ export function Header() {
               href={settings.googleMapsUrl}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackAnalyticsEvent('directions_click', { location: 'header_topbar' })}
               className="flex items-center gap-1.5 text-white/90 hover:text-[#B4DB65] transition-colors truncate"
             >
               <MapPin className="w-3.5 h-3.5 text-[#B4DB65] shrink-0" />
@@ -96,6 +98,7 @@ export function Header() {
           <div className="flex items-center gap-5 shrink-0">
             <a
               href={formatTelHref(settings.primaryPhone)}
+              onClick={() => trackAnalyticsEvent('phone_click', { location: 'header_topbar' })}
               className="flex items-center gap-1.5 text-white/90 hover:text-[#B4DB65] transition-colors whitespace-nowrap tabular-nums"
             >
               <Phone className="w-3.5 h-3.5 text-[#B4DB65]" />
@@ -105,6 +108,7 @@ export function Header() {
               href={whatsappQuickUrl}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackAnalyticsEvent('whatsapp_click', { location: 'header_topbar' })}
               className="flex items-center gap-1.5 text-[#B4DB65] hover:text-white font-medium transition-colors whitespace-nowrap"
             >
               <WhatsAppIcon colored className="w-4 h-4" />
@@ -450,6 +454,7 @@ export function Header() {
                 </Link>
                 <a
                   href={formatTelHref(settings.primaryPhone)}
+                  onClick={() => trackAnalyticsEvent('phone_click', { location: 'mobile_drawer' })}
                   className="flex items-center justify-center gap-1.5 py-2.5 rounded-lg border border-[#103D32]/20 text-[#103D32] font-ui text-sm font-medium"
                 >
                   <Phone className="w-4 h-4" />
@@ -459,6 +464,7 @@ export function Header() {
                   href={whatsappQuickUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackAnalyticsEvent('whatsapp_click', { location: 'mobile_drawer' })}
                   className="flex items-center justify-center gap-1.5 py-2.5 rounded-lg bg-[#103D32] text-[#B4DB65] font-ui text-sm font-medium"
                 >
                   <WhatsAppIcon colored className="w-4 h-4" />

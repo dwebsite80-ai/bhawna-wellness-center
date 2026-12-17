@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useWellness } from '../context/WellnessContext';
 import { buildServiceEnquiryUrl } from '../utils/whatsapp';
+import { trackAnalyticsEvent } from '../utils/analytics';
 import { SafeImage } from './SafeImage';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
@@ -127,6 +128,12 @@ export function ServicesSection({ showAll = false }: ServicesSectionProps) {
                       href={buildServiceEnquiryUrl(srv.titleEn, settings.whatsappNumber)}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={() =>
+                        trackAnalyticsEvent('whatsapp_click', {
+                          location: 'services_card',
+                          service_slug: srv.slug,
+                        })
+                      }
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F0F8F3] hover:bg-[#65B946]/20 text-[#103D32] text-xs font-ui font-semibold transition-colors"
                     >
                       <WhatsAppIcon colored className="w-3.5 h-3.5" />

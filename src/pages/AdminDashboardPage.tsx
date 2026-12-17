@@ -3,16 +3,24 @@ import {
   AlertCircle,
   ArrowDown,
   ArrowUp,
+  BarChart3,
+  Bell,
   Calendar,
+  Check,
+  CheckCheck,
   CheckCircle2,
   Clock,
+  Copy,
   Database,
   Download,
+  ExternalLink,
   FileText,
+  Globe,
   Image as ImageIcon,
   LayoutDashboard,
   Lock,
   LogOut,
+  Mail,
   MessageCircle,
   Package,
   Phone,
@@ -20,8 +28,10 @@ import {
   RefreshCw,
   Save,
   Search,
+  Send,
   Settings,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
   Tag,
   Trash2,
@@ -32,18 +42,40 @@ import {
 import { useWellness } from '../context/WellnessContext';
 import { SeoHead } from '../components/SeoHead';
 import { SafeImage } from '../components/SafeImage';
-import { buildWhatsAppUrl, formatTelHref } from '../utils/whatsapp';
+import {
+  buildWhatsAppUrl,
+  formatTelHref,
+  generateAppointmentWhatsAppTemplate,
+  generateEnquiryWhatsAppTemplate,
+  type AppointmentWhatsAppTemplateKey,
+  type EnquiryWhatsAppTemplateKey,
+} from '../utils/whatsapp';
 import { formatIstDateTime } from '../utils/validation';
+import {
+  DEFAULT_SEO_SETTINGS,
+  isEnvironmentIndexable,
+  isTemporaryPreviewHost,
+  normalizeGaMeasurementId,
+  resolveCanonicalBase,
+  STATIC_PUBLIC_ROUTES,
+} from '../utils/seo';
+import { WhatsAppIcon } from '../components/WhatsAppIcon';
 import type {
+  AdminNotificationItem,
   AppointmentRecord,
   AppointmentStatus,
   BlogPost,
   ContactEnquiry,
   FaqItem,
   MediaAsset,
+  NotificationDeliveryLogItem,
+  NotificationEnvStatus,
+  NotificationSettings,
   NutritionProduct,
   OfferItem,
   ReviewItem,
+  SeoEnvStatus,
+  SeoSettings,
   ServiceItem,
   SiteData,
   TransformationItem,
@@ -54,6 +86,7 @@ type AdminTab =
   | 'overview'
   | 'appointments'
   | 'enquiries'
+  | 'notifications'
   | 'services'
   | 'programs'
   | 'products'
@@ -61,6 +94,7 @@ type AdminTab =
   | 'reviews'
   | 'blog'
   | 'offers-faqs'
+  | 'seo'
   | 'homepage-settings';
 
 export function AdminDashboardPage() {
@@ -177,6 +211,58 @@ export function AdminDashboardPage() {
   const [aiSuggestNote, setAiSuggestNote] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
 
+  // Phase 4: Admin Notifications, Email Settings & WhatsApp Composer
+  const [notifications, setNotifications] = useState<AdminNotificationItem[]>([]);
+  const [notificationBellOpen, setNotificationBellOpen] = useState(false);
+  const [highlightedRecordId, setHighlightedRecordId] = useState<string>('');
+  const [notificationSettings, setNotificationSettings] = useState<NotificationSettings>({
+    ownerEmail: '',
+    emailEnabled: false,
+    notifyOnBooking: true,
+    notifyOnEnquiry: true,
+    customerConfirmationEnabled: true,
+    lastEmailStatus: 'idle',
+    lastEmailError: '',
+  });
+  const [deliveryLogs, setDeliveryLogs] = useState<NotificationDeliveryLogItem[]>([]);
+  const [notificationEnvStatus, setNotificationEnvStatus] =
+    useState<NotificationEnvStatus | null>(null);
+  const [savingNotifSettings, setSavingNotifSettings] = useState(false);
+  const [sendingTestEmail, setSendingTestEmail] = useState(false);
+  const [testEmailStatusMsg, setTestEmailStatusMsg] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
+
+  const [waComposer, setWaComposer] = useState<
+    | {
+        mode: 'appointment';
+        appointment: AppointmentRecord;
+        template: AppointmentWhatsAppTemplateKey;
+        lang: 'en' | 'hi';
+        message: string;
+      }
+    | {
+        mode: 'enquiry';
+        enquiry: ContactEnquiry;
+        template: EnquiryWhatsAppTemplateKey;
+        lang: 'en' | 'hi';
+        message: string;
+      }
+    | null
+  >(null);
+  const [waCopied, setWaCopied] = useState(false);
+
+  // Phase 5: SEO, Local Search, GA4 & Search Console Settings
+  const [seoSettings, setSeoSettings] = useState<SeoSettings>(() =>
+    structuredClone(DEFAULT_SEO_SETTINGS),
+  );
+  const [seoSchemaReady, setSeoSchemaReady] = useState<boolean>(true);
+  const [savingSeoSettings, setSavingSeoSettings] = useState(false);
+  const [selectedSeoRoute, setSelectedSeoRoute] = useState<string>(
+    STATIC_PUBLIC_ROUTES[0]?.path || '/',
+  );
+
   const showError = useCallback((msg: string) => {
     setErrorBanner(msg);
   }, []);
@@ -187,6 +273,14 @@ export function AdminDashboardPage() {
     setDraftSiteData(null);
     setAppointments([]);
     setEnquiries([]);
+    setNotifications([]);
+    setDeliveryLogs([]);
+    setNotificationEnvStatus(null);
+    setSeoSettings(structuredClone(DEFAULT_SEO_SETTINGS));
+    setSeoSchemaReady(true);
+    setNotificationBellOpen(false);
+    setWaComposer(null);
+    setHighlightedRecordId('');
     setPendingDelete(null);
     setSchemaStatus(null);
     setPublicReadStatus(null);
@@ -254,6 +348,21 @@ export function AdminDashboardPage() {
         setDraftSiteData((data.siteData as SiteData | null) || null);
         setAppointments((data.appointments as AppointmentRecord[]) || []);
         setEnquiries((data.enquiries as ContactEnquiry[]) || []);
+        setNotifications((data.notifications as AdminNotificationItem[]) || []);
+        if (data.notificationSettings) {
+          setNotificationSettings(data.notificationSettings as NotificationSettings);
+        }
+        setDeliveryLogs((data.notificationDeliveryLogs as NotificationDeliveryLogItem[]) || []);
+        setNotificationEnvStatus((data.notificationEnvStatus as NotificationEnvStatus) || null);
+        if (data.seoSettings) {
+          setSeoSettings(data.seoSettings as SeoSettings);
+        }
+        if (
+          data.seoEnvStatus &&
+          typeof (data.seoEnvStatus as SeoEnvStatus).schemaReady === 'boolean'
+        ) {
+          setSeoSchemaReady((data.seoEnvStatus as SeoEnvStatus).schemaReady);
+        }
         setStorageNote(typeof data.storageNote === 'string' ? data.storageNote : '');
         setStorageBackend(data.storageBackend === 'supabase' ? 'supabase' : 'local-fallback');
         setSupabaseKeySummary(
@@ -275,6 +384,263 @@ export function AdminDashboardPage() {
     },
     [clearSessionState, showError],
   );
+
+  const refreshNotifications = useCallback(async () => {
+    if (!token) return;
+    try {
+      const res = await fetch('/api/admin/notifications', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.status === 401) {
+        clearSessionState('Session expired. Please sign in again.');
+        return;
+      }
+      if (!res.ok) return;
+      const data = await res.json();
+      setNotifications(data.notifications || []);
+      if (data.settings) setNotificationSettings(data.settings);
+      setDeliveryLogs(data.deliveryLogs || []);
+      if (data.envStatus) setNotificationEnvStatus(data.envStatus);
+    } catch {
+      // ignore transient poll error
+    }
+  }, [token, clearSessionState]);
+
+  const handleToggleNotificationRead = async (id: string, isRead: boolean) => {
+    if (!token) return;
+    try {
+      const res = await fetch(`/api/admin/notifications/${id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ isRead }),
+      });
+      if (res.status === 401) {
+        clearSessionState('Session expired. Please sign in again.');
+        return;
+      }
+      const data = await res.json();
+      if (!res.ok || !data.notification) {
+        showError(data.error || 'Could not update notification status.');
+        return;
+      }
+      setNotifications((prev) => prev.map((n) => (n.id === id ? data.notification : n)));
+    } catch {
+      showError('Network error while updating notification.');
+    }
+  };
+
+  const handleMarkAllNotificationsRead = async () => {
+    if (!token) return;
+    try {
+      const res = await fetch('/api/admin/notifications/mark-all-read', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.status === 401) {
+        clearSessionState('Session expired. Please sign in again.');
+        return;
+      }
+      if (!res.ok) {
+        showError('Unable to mark all notifications as read.');
+        return;
+      }
+      const nowIso = new Date().toISOString();
+      setNotifications((prev) => prev.map((n) => (n.isRead ? n : { ...n, isRead: true, readAt: nowIso })));
+    } catch {
+      showError('Network error while marking notifications as read.');
+    }
+  };
+
+  const handleNotificationClick = async (item: AdminNotificationItem) => {
+    setNotificationBellOpen(false);
+    if (!item.isRead) {
+      void handleToggleNotificationRead(item.id, true);
+    }
+    if (item.type === 'appointment') {
+      setApptFilter('All');
+      setApptSearch('');
+      setActiveTab('appointments');
+    } else {
+      setEnquiryFilter('All');
+      setEnquirySearch('');
+      setActiveTab('enquiries');
+    }
+    setHighlightedRecordId(item.referenceId);
+    window.setTimeout(() => {
+      const el = document.getElementById(`record-${item.referenceId}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 120);
+  };
+
+  const handleSaveNotificationSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token || savingNotifSettings) return;
+    setSavingNotifSettings(true);
+    setErrorBanner('');
+    setSaveBanner('');
+    try {
+      const res = await fetch('/api/admin/notification-settings', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(notificationSettings),
+      });
+      if (res.status === 401) {
+        clearSessionState('Session expired. Please sign in again.');
+        return;
+      }
+      const data = await res.json();
+      if (!res.ok) {
+        showError(data.error || 'Could not save notification settings.');
+        return;
+      }
+      setNotificationSettings(data.settings);
+      setSaveBanner('Notification settings saved.');
+      setTimeout(() => setSaveBanner(''), 3000);
+    } catch {
+      showError('Network error while saving notification settings.');
+    } finally {
+      setSavingNotifSettings(false);
+    }
+  };
+
+  const handleSendTestEmail = async () => {
+    if (!token || sendingTestEmail) return;
+    setSendingTestEmail(true);
+    setTestEmailStatusMsg(null);
+    setErrorBanner('');
+    try {
+      const res = await fetch('/api/admin/notifications/test-email', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ ownerEmail: notificationSettings.ownerEmail }),
+      });
+      if (res.status === 401) {
+        clearSessionState('Session expired. Please sign in again.');
+        return;
+      }
+      const data = await res.json();
+      if (data.settings) {
+        setNotificationSettings((prev) => ({
+          ...prev,
+          lastEmailStatus: data.settings.lastEmailStatus ?? prev.lastEmailStatus,
+          lastEmailAt: data.settings.lastEmailAt ?? prev.lastEmailAt,
+          lastEmailError: data.settings.lastEmailError ?? prev.lastEmailError,
+        }));
+      }
+      if (data.deliveryLogs) setDeliveryLogs(data.deliveryLogs);
+      if (!res.ok || !data.ok) {
+        setTestEmailStatusMsg({
+          ok: false,
+          text: data.error || 'Test email delivery failed.',
+        });
+        return;
+      }
+      setTestEmailStatusMsg({
+        ok: true,
+        text: `Test email sent successfully to ${notificationSettings.ownerEmail}.`,
+      });
+    } catch {
+      setTestEmailStatusMsg({
+        ok: false,
+        text: 'Network error while sending test email.',
+      });
+    } finally {
+      setSendingTestEmail(false);
+    }
+  };
+
+  const handleSaveSeoSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token || savingSeoSettings) return;
+    setSavingSeoSettings(true);
+    setErrorBanner('');
+    setSaveBanner('');
+    try {
+      const res = await fetch('/api/admin/seo-settings', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(seoSettings),
+      });
+      if (res.status === 401) {
+        clearSessionState('Session expired. Please sign in again.');
+        return;
+      }
+      const data = await res.json();
+      if (!res.ok) {
+        showError(data.error || 'Could not save SEO & Google settings.');
+        return;
+      }
+      if (data.seoSettings) {
+        setSeoSettings(data.seoSettings as SeoSettings);
+      }
+      setSeoSchemaReady(true);
+      await refreshSiteData();
+      setSaveBanner('SEO & Google settings saved and applied.');
+      setTimeout(() => setSaveBanner(''), 3500);
+    } catch {
+      showError('Network error while saving SEO settings.');
+    } finally {
+      setSavingSeoSettings(false);
+    }
+  };
+
+  const openAppointmentWhatsAppComposer = (
+    apt: AppointmentRecord,
+    defaultTemplate: AppointmentWhatsAppTemplateKey = 'confirmation',
+    defaultLang: 'en' | 'hi' = 'en',
+  ) => {
+    if (!draftSiteData) return;
+    const msg = generateAppointmentWhatsAppTemplate(
+      apt,
+      defaultTemplate,
+      defaultLang,
+      draftSiteData.settings,
+    );
+    setWaCopied(false);
+    setWaComposer({
+      mode: 'appointment',
+      appointment: apt,
+      template: defaultTemplate,
+      lang: defaultLang,
+      message: msg,
+    });
+  };
+
+  const openEnquiryWhatsAppComposer = (
+    enq: ContactEnquiry,
+    defaultTemplate: EnquiryWhatsAppTemplateKey = 'reply',
+    defaultLang: 'en' | 'hi' = 'en',
+  ) => {
+    if (!draftSiteData) return;
+    const msg = generateEnquiryWhatsAppTemplate(
+      enq,
+      defaultTemplate,
+      defaultLang,
+      draftSiteData.settings,
+    );
+    setWaCopied(false);
+    setWaComposer({
+      mode: 'enquiry',
+      enquiry: enq,
+      template: defaultTemplate,
+      lang: defaultLang,
+      message: msg,
+    });
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -387,6 +753,13 @@ export function AdminDashboardPage() {
         return;
       }
       setAppointments((prev) => prev.map((a) => (a.id === id ? data.appointment : a)));
+      setNotifications((prev) =>
+        prev.map((n) =>
+          n.type === 'appointment' && n.referenceId === id
+            ? { ...n, recordStatus: data.appointment.status }
+            : n,
+        ),
+      );
       setRescheduleId(null);
       setSaveBanner(`Appointment updated (${status}).`);
       setTimeout(() => setSaveBanner(''), 2500);
@@ -603,6 +976,13 @@ export function AdminDashboardPage() {
         return;
       }
       setEnquiries((prev) => prev.map((e) => (e.id === id ? data.enquiry : e)));
+      setNotifications((prev) =>
+        prev.map((n) =>
+          n.type === 'enquiry' && n.referenceId === id
+            ? { ...n, recordStatus: data.enquiry.resolved ? 'Resolved' : 'Open' }
+            : n,
+        ),
+      );
     } catch {
       showError('Network error while updating enquiry.');
     }
@@ -632,8 +1012,14 @@ export function AdminDashboardPage() {
       }
       if (pendingDelete.type === 'appointment') {
         setAppointments((prev) => prev.filter((a) => a.id !== pendingDelete.id));
+        setNotifications((prev) =>
+          prev.filter((n) => !(n.type === 'appointment' && n.referenceId === pendingDelete.id)),
+        );
       } else {
         setEnquiries((prev) => prev.filter((e) => e.id !== pendingDelete.id));
+        setNotifications((prev) =>
+          prev.filter((n) => !(n.type === 'enquiry' && n.referenceId === pendingDelete.id)),
+        );
       }
       setSaveBanner('Record deleted.');
       setTimeout(() => setSaveBanner(''), 2500);
@@ -762,6 +1148,8 @@ export function AdminDashboardPage() {
     return (
       <>
         <SeoHead
+          noindex
+          useCustomOverride
           title="Admin Portal – Bhawna Wellness Center"
           description="Secure management portal for Bhawna Wellness Center."
         />
@@ -1164,6 +1552,8 @@ export function AdminDashboardPage() {
     return (
       <>
         <SeoHead
+          noindex
+          useCustomOverride
           title="Pre-Migration Admin Workspace – Bhawna Wellness Center"
           description="Pre-migration diagnostics and backup workspace for Bhawna Wellness Center."
         />
@@ -1227,10 +1617,17 @@ export function AdminDashboardPage() {
     id: AdminTab;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
+    badgeCount?: number;
   }> = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'appointments', label: 'Appointments', icon: Calendar },
     { id: 'enquiries', label: 'Enquiries', icon: MessageCircle },
+    {
+      id: 'notifications',
+      label: 'Notification Settings',
+      icon: Bell,
+      badgeCount: notifications.filter((n) => !n.isRead).length,
+    },
     { id: 'services', label: 'Services', icon: Sparkles },
     { id: 'programs', label: 'Programs', icon: Clock },
     { id: 'products', label: 'Products', icon: Package },
@@ -1238,15 +1635,19 @@ export function AdminDashboardPage() {
     { id: 'reviews', label: 'Reviews & Journeys', icon: Users },
     { id: 'blog', label: 'Wellness Blog', icon: FileText },
     { id: 'offers-faqs', label: 'Offers & FAQs', icon: Tag },
+    { id: 'seo', label: 'SEO & Google', icon: Globe },
     { id: 'homepage-settings', label: 'Homepage & Settings', icon: Settings },
   ];
 
   const pendingCount = appointments.filter((a) => a.status === 'Pending').length;
   const confirmedCount = appointments.filter((a) => a.status === 'Confirmed').length;
+  const unreadNotificationsCount = notifications.filter((n) => !n.isRead).length;
 
   return (
     <>
       <SeoHead
+        noindex
+        useCustomOverride
         title="Admin Dashboard – Bhawna Wellness Center"
         description="Owner management dashboard for Bhawna Wellness Center."
       />
@@ -1267,6 +1668,152 @@ export function AdminDashboardPage() {
                   {saveBanner}
                 </span>
               )}
+
+              {/* Admin Notification Bell + Center Dropdown */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextOpen = !notificationBellOpen;
+                    setNotificationBellOpen(nextOpen);
+                    if (nextOpen) void refreshNotifications();
+                  }}
+                  aria-label="Open admin notifications"
+                  className="relative inline-flex items-center justify-center w-10 h-10 rounded-xl border border-[#103D32]/15 bg-[#F9FCFA] hover:bg-[#F0F8F3] text-[#103D32] transition-colors cursor-pointer"
+                >
+                  <Bell className="w-4 h-4" />
+                  {unreadNotificationsCount > 0 && (
+                    <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-[#008C76] text-white text-[11px] font-ui font-bold flex items-center justify-center tabular-nums shadow-sm">
+                      {unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount}
+                    </span>
+                  )}
+                </button>
+
+                {notificationBellOpen && (
+                  <div
+                    role="dialog"
+                    aria-label="Admin Notification Center"
+                    className="absolute right-0 mt-2 w-[340px] sm:w-[400px] bg-white rounded-2xl border border-[#103D32]/15 shadow-2xl z-40 overflow-hidden"
+                  >
+                    <div className="px-4 py-3 bg-[#103D32] text-white flex items-center justify-between gap-2">
+                      <div>
+                        <p className="font-display font-bold text-sm">
+                          Notification Center
+                        </p>
+                        <p className="text-[11px] text-[#B4DB65] tabular-nums">
+                          {unreadNotificationsCount} unread · {notifications.length} total
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {unreadNotificationsCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => void handleMarkAllNotificationsRead()}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-ui font-medium cursor-pointer"
+                          >
+                            <CheckCheck className="w-3 h-3" />
+                            <span>Mark All Read</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setNotificationBellOpen(false)}
+                          aria-label="Close notifications"
+                          className="p-1 rounded-lg hover:bg-white/15 cursor-pointer"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {notificationEnvStatus && !notificationEnvStatus.schemaReady && (
+                      <div className="px-4 py-2.5 bg-amber-50 border-b border-amber-200 text-[11px] text-amber-900">
+                        Run <code className="font-mono">003_notifications_system.sql</code> in Supabase SQL Editor to persist notifications across restarts.
+                      </div>
+                    )}
+
+                    <div className="max-h-96 overflow-y-auto divide-y divide-[#103D32]/10">
+                      {notifications.length === 0 ? (
+                        <div className="p-6 text-center text-xs text-[#52665D]">
+                          No notifications yet. New consultation bookings and enquiries will appear here automatically.
+                        </div>
+                      ) : (
+                        notifications.map((n) => (
+                          <div
+                            key={n.id}
+                            onClick={() => void handleNotificationClick(n)}
+                            className={`p-3.5 transition-colors cursor-pointer ${
+                              n.isRead ? 'bg-white hover:bg-[#F9FCFA]' : 'bg-[#F0F8F3] hover:bg-[#E4F3EA]'
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="space-y-1 min-w-0">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  {!n.isRead && (
+                                    <span className="w-2 h-2 rounded-full bg-[#008C76] shrink-0" />
+                                  )}
+                                  <span
+                                    className={`px-1.5 py-0.5 rounded text-[10px] font-ui font-semibold uppercase tracking-wide ${
+                                      n.type === 'appointment'
+                                        ? 'bg-[#103D32] text-white'
+                                        : 'bg-[#008C76]/15 text-[#075B60]'
+                                    }`}
+                                  >
+                                    {n.type === 'appointment' ? 'Booking' : 'Enquiry'}
+                                  </span>
+                                  <span className="text-xs font-bold text-[#103D32] truncate">
+                                    {n.customerName}
+                                  </span>
+                                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-white border border-[#103D32]/15 text-[#52665D]">
+                                    {n.recordStatus}
+                                  </span>
+                                </div>
+                                <p className="text-xs text-[#172B25] line-clamp-2">{n.summary}</p>
+                                <p className="text-[11px] text-[#52665D]">
+                                  {formatIstDateTime(n.createdAt)}
+                                </p>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void handleToggleNotificationRead(n.id, !n.isRead);
+                                }}
+                                className="shrink-0 px-2 py-1 rounded-lg border border-[#103D32]/15 bg-white hover:bg-[#F0F8F3] text-[10px] font-ui font-medium text-[#103D32] cursor-pointer"
+                              >
+                                {n.isRead ? 'Mark Unread' : 'Mark Read'}
+                              </button>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+
+                    <div className="px-4 py-2.5 bg-[#F9FCFA] border-t border-[#103D32]/10 flex items-center justify-between text-xs">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNotificationBellOpen(false);
+                          setActiveTab('notifications');
+                        }}
+                        className="text-[#008C76] font-ui font-semibold hover:underline cursor-pointer"
+                      >
+                        Email &amp; Notification Settings
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void refreshNotifications()}
+                        className="text-[#52665D] hover:text-[#103D32] inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                        <span>Refresh</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <button
                 type="button"
                 onClick={() => void saveSiteData(draftSiteData)}
@@ -1318,14 +1865,25 @@ export function AdminDashboardPage() {
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-ui font-medium transition-colors cursor-pointer ${
+                    className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-ui font-medium transition-colors cursor-pointer ${
                       active
                         ? 'bg-[#103D32] text-white'
                         : 'text-[#172B25] hover:bg-[#F0F8F3]'
                     }`}
                   >
-                    <Icon className="w-4 h-4 shrink-0" />
-                    <span>{tab.label}</span>
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span className="truncate">{tab.label}</span>
+                    </span>
+                    {typeof tab.badgeCount === 'number' && tab.badgeCount > 0 && (
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums ${
+                          active ? 'bg-[#B4DB65] text-[#103D32]' : 'bg-[#008C76] text-white'
+                        }`}
+                      >
+                        {tab.badgeCount}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -1421,7 +1979,12 @@ export function AdminDashboardPage() {
                       {filteredAppointments.map((apt) => (
                         <div
                           key={apt.id}
-                          className="p-4 rounded-xl border border-[#103D32]/15 bg-[#F9FCFA] space-y-3"
+                          id={`record-${apt.id}`}
+                          className={`p-4 rounded-xl border bg-[#F9FCFA] space-y-3 transition-all ${
+                            highlightedRecordId === apt.id
+                              ? 'border-[#008C76] ring-2 ring-[#008C76]/30'
+                              : 'border-[#103D32]/15'
+                          }`}
                         >
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div className="space-y-1">
@@ -1500,17 +2063,20 @@ export function AdminDashboardPage() {
                                 <span>Call</span>
                               </a>
 
-                              <a
-                                href={buildWhatsAppUrl(
-                                  `Hello ${apt.fullName}, this is Bhawna Wellness Center (Saharsa) regarding your consultation for ${apt.service} on ${apt.preferredDate}.`,
-                                  `91${apt.mobileNumber}`,
-                                )}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="px-3 py-1.5 rounded-lg bg-[#25D366] text-[#103D32] font-ui font-semibold text-xs"
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  openAppointmentWhatsAppComposer(
+                                    apt,
+                                    apt.status === 'Rescheduled' ? 'reschedule' : 'confirmation',
+                                    'en',
+                                  )
+                                }
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#25D366] hover:bg-[#20bd5a] text-[#103D32] font-ui font-semibold text-xs cursor-pointer"
                               >
-                                WhatsApp
-                              </a>
+                                <WhatsAppIcon className="w-3.5 h-3.5 text-[#103D32]" />
+                                <span>WhatsApp</span>
+                              </button>
 
                               <button
                                 type="button"
@@ -1619,7 +2185,12 @@ export function AdminDashboardPage() {
                       {filteredEnquiries.map((enq) => (
                         <div
                           key={enq.id}
-                          className="p-4 rounded-xl border border-[#103D32]/15 bg-[#F9FCFA] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                          id={`record-${enq.id}`}
+                          className={`p-4 rounded-xl border bg-[#F9FCFA] flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all ${
+                            highlightedRecordId === enq.id
+                              ? 'border-[#008C76] ring-2 ring-[#008C76]/30'
+                              : 'border-[#103D32]/15'
+                          }`}
                         >
                           <div className="space-y-1">
                             <p className="text-sm font-bold text-[#103D32]">
@@ -1640,17 +2211,14 @@ export function AdminDashboardPage() {
                               <Phone className="w-3 h-3" />
                               <span>Call</span>
                             </a>
-                            <a
-                              href={buildWhatsAppUrl(
-                                `Hello ${enq.name}, thank you for contacting Bhawna Wellness Center (Saharsa) regarding "${enq.subject}".`,
-                                `91${enq.phone}`,
-                              )}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="px-3 py-1.5 rounded-lg bg-[#25D366] text-[#103D32] font-ui font-semibold text-xs"
+                            <button
+                              type="button"
+                              onClick={() => openEnquiryWhatsAppComposer(enq, 'reply', 'en')}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#25D366] hover:bg-[#20bd5a] text-[#103D32] font-ui font-semibold text-xs cursor-pointer"
                             >
-                              WhatsApp
-                            </a>
+                              <WhatsAppIcon className="w-3.5 h-3.5 text-[#103D32]" />
+                              <span>WhatsApp</span>
+                            </button>
                             <button
                               type="button"
                               onClick={() => void toggleEnquiryResolved(enq.id, !enq.resolved)}
@@ -1681,6 +2249,323 @@ export function AdminDashboardPage() {
                       ))}
                     </div>
                   )}
+                </div>
+              )}
+
+              {activeTab === 'notifications' && (
+                <div className="space-y-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="font-display font-bold text-xl text-[#103D32]">
+                        Notification &amp; Email Settings
+                      </h2>
+                      <p className="text-xs text-[#52665D] mt-0.5">
+                        Configure server-side Resend owner alerts, bilingual booking confirmation copies, and monitor delivery status.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void refreshNotifications()}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#103D32]/20 bg-[#F9FCFA] hover:bg-[#F0F8F3] text-xs font-ui font-medium text-[#103D32] cursor-pointer"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>Refresh Logs</span>
+                    </button>
+                  </div>
+
+                  {notificationEnvStatus && !notificationEnvStatus.schemaReady && (
+                    <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+                      <p className="font-semibold">
+                        Additional SQL Migration Required in Supabase
+                      </p>
+                      <p>
+                        Execute{' '}
+                        <code className="font-mono bg-amber-100 px-1 py-0.5 rounded">
+                          supabase/migrations/003_notifications_system.sql
+                        </code>{' '}
+                        in your Supabase SQL Editor to enable persistent notifications, settings, and email delivery audit logs.
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Server Resend Status Cards */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    <div className="p-4 rounded-xl border border-[#103D32]/15 bg-[#F9FCFA] space-y-1">
+                      <p className="font-semibold text-[#103D32] flex items-center gap-1.5">
+                        <Mail className="w-3.5 h-3.5 text-[#008C76]" />
+                        <span>Resend Email Service Status</span>
+                      </p>
+                      <p
+                        className={
+                          notificationEnvStatus?.resendConfigured
+                            ? 'text-[#075B60] font-medium'
+                            : 'text-amber-800 font-medium'
+                        }
+                      >
+                        {notificationEnvStatus?.resendConfigured
+                          ? 'RESEND_API_KEY configured (server-side only)'
+                          : 'RESEND_API_KEY not configured on server'}
+                      </p>
+                      <p className="text-[#52665D]">
+                        Sender:{' '}
+                        <span className="font-mono">
+                          {notificationEnvStatus?.fromEmailPreview ||
+                            'Bhawna Wellness Center <onboarding@resend.dev>'}
+                        </span>
+                      </p>
+                      {notificationEnvStatus?.resendConfigured &&
+                        !notificationEnvStatus.fromEmailConfigured && (
+                          <p className="text-[11px] text-amber-800">
+                            Using Resend testing sender (onboarding@resend.dev). Set RESEND_FROM_EMAIL to a verified domain sender before sending confirmation emails to customers.
+                          </p>
+                        )}
+                    </div>
+
+                    <div className="p-4 rounded-xl border border-[#103D32]/15 bg-[#F9FCFA] space-y-1">
+                      <p className="font-semibold text-[#103D32]">
+                        Last Email Delivery Status
+                      </p>
+                      <p
+                        className={
+                          notificationSettings.lastEmailStatus === 'sent'
+                            ? 'text-[#075B60] font-semibold'
+                            : notificationSettings.lastEmailStatus === 'failed'
+                              ? 'text-red-700 font-semibold'
+                              : 'text-[#52665D] font-medium'
+                        }
+                      >
+                        Status: {notificationSettings.lastEmailStatus.toUpperCase()}
+                        {notificationSettings.lastEmailAt
+                          ? ` · ${formatIstDateTime(notificationSettings.lastEmailAt)}`
+                          : ''}
+                      </p>
+                      {notificationSettings.lastEmailError ? (
+                        <p className="text-red-700">
+                          Last Error: {notificationSettings.lastEmailError}
+                        </p>
+                      ) : (
+                        <p className="text-[#52665D]">
+                          Email failures are isolated and never block customer bookings.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Settings Form */}
+                  <form
+                    onSubmit={handleSaveNotificationSettings}
+                    className="p-5 rounded-2xl border border-[#103D32]/15 bg-[#F9FCFA] space-y-4"
+                  >
+                    <div>
+                      <label className="block text-xs font-ui font-medium text-[#52665D] mb-1.5">
+                        Owner Notification Email
+                      </label>
+                      <input
+                        type="email"
+                        value={notificationSettings.ownerEmail}
+                        onChange={(e) =>
+                          setNotificationSettings({
+                            ...notificationSettings,
+                            ownerEmail: e.target.value,
+                          })
+                        }
+                        placeholder="owner@yourdomain.com"
+                        className="w-full max-w-md px-3.5 py-2.5 rounded-xl border border-[#103D32]/15 bg-white text-sm"
+                      />
+                      <p className="text-[11px] text-[#52665D] mt-1">
+                        Owner alerts include masked phone numbers and booking references while keeping sensitive notes inside the protected Admin Dashboard.
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                      <label className="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-[#103D32]/10 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={notificationSettings.emailEnabled}
+                          onChange={(e) =>
+                            setNotificationSettings({
+                              ...notificationSettings,
+                              emailEnabled: e.target.checked,
+                            })
+                          }
+                          className="mt-0.5"
+                        />
+                        <span>
+                          <span className="font-semibold text-[#103D32] block text-xs">
+                            Enable Email Notifications
+                          </span>
+                          <span className="text-[11px] text-[#52665D]">
+                            Master switch for server-side Resend emails.
+                          </span>
+                        </span>
+                      </label>
+
+                      <label className="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-[#103D32]/10 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={notificationSettings.notifyOnBooking}
+                          onChange={(e) =>
+                            setNotificationSettings({
+                              ...notificationSettings,
+                              notifyOnBooking: e.target.checked,
+                            })
+                          }
+                          className="mt-0.5"
+                        />
+                        <span>
+                          <span className="font-semibold text-[#103D32] block text-xs">
+                            Notify Owner on New Bookings
+                          </span>
+                          <span className="text-[11px] text-[#52665D]">
+                            Send summary email when a consultation is booked.
+                          </span>
+                        </span>
+                      </label>
+
+                      <label className="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-[#103D32]/10 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={notificationSettings.notifyOnEnquiry}
+                          onChange={(e) =>
+                            setNotificationSettings({
+                              ...notificationSettings,
+                              notifyOnEnquiry: e.target.checked,
+                            })
+                          }
+                          className="mt-0.5"
+                        />
+                        <span>
+                          <span className="font-semibold text-[#103D32] block text-xs">
+                            Notify Owner on New Enquiries
+                          </span>
+                          <span className="text-[11px] text-[#52665D]">
+                            Send alert email when a contact enquiry is received.
+                          </span>
+                        </span>
+                      </label>
+
+                      <label className="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-[#103D32]/10 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={notificationSettings.customerConfirmationEnabled}
+                          onChange={(e) =>
+                            setNotificationSettings({
+                              ...notificationSettings,
+                              customerConfirmationEnabled: e.target.checked,
+                            })
+                          }
+                          className="mt-0.5"
+                        />
+                        <span>
+                          <span className="font-semibold text-[#103D32] block text-xs">
+                            Customer Booking Confirmation Email
+                          </span>
+                          <span className="text-[11px] text-[#52665D]">
+                            Send bilingual (EN/HI) confirmation only when a customer provides a valid email.
+                          </span>
+                        </span>
+                      </label>
+                    </div>
+
+                    {testEmailStatusMsg && (
+                      <div
+                        role="status"
+                        className={`p-3 rounded-xl text-xs border ${
+                          testEmailStatusMsg.ok
+                            ? 'bg-[#F0F8F3] border-[#008C76]/30 text-[#103D32]'
+                            : 'bg-red-50 border-red-200 text-red-800'
+                        }`}
+                      >
+                        {testEmailStatusMsg.text}
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-3 pt-1">
+                      <button
+                        type="submit"
+                        disabled={savingNotifSettings}
+                        className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#103D32] hover:bg-[#075B60] disabled:opacity-60 text-white text-xs font-ui font-medium cursor-pointer"
+                      >
+                        <Save className="w-3.5 h-3.5" />
+                        <span>
+                          {savingNotifSettings ? 'Saving Settings...' : 'Save Notification Settings'}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={sendingTestEmail || !notificationSettings.ownerEmail.trim()}
+                        onClick={() => void handleSendTestEmail()}
+                        className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#008C76] bg-white hover:bg-[#F0F8F3] disabled:opacity-50 text-[#103D32] text-xs font-ui font-medium cursor-pointer"
+                      >
+                        <Send className="w-3.5 h-3.5 text-[#008C76]" />
+                        <span>
+                          {sendingTestEmail ? 'Sending Test...' : 'Send Test Email to Owner'}
+                        </span>
+                      </button>
+                    </div>
+                  </form>
+
+                  {/* Recent Email Delivery Log */}
+                  <div className="space-y-3">
+                    <h3 className="font-display font-bold text-base text-[#103D32]">
+                      Recent Email Delivery Audit Log
+                    </h3>
+                    {deliveryLogs.length === 0 ? (
+                      <p className="text-xs text-[#52665D] py-4">
+                        No email delivery events recorded yet.
+                      </p>
+                    ) : (
+                      <div className="overflow-x-auto border border-[#103D32]/15 rounded-xl">
+                        <table className="w-full text-left text-xs">
+                          <thead className="bg-[#F9FCFA] text-[#52665D] border-b border-[#103D32]/10">
+                            <tr>
+                              <th className="py-2.5 px-3 font-medium">Type</th>
+                              <th className="py-2.5 px-3 font-medium">Recipient</th>
+                              <th className="py-2.5 px-3 font-medium">Status</th>
+                              <th className="py-2.5 px-3 font-medium">Time (IST)</th>
+                              <th className="py-2.5 px-3 font-medium">Details / Error</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#103D32]/10 bg-white">
+                            {deliveryLogs.map((log) => (
+                              <tr key={log.id}>
+                                <td className="py-2 px-3 font-medium text-[#103D32]">
+                                  {log.notificationType}
+                                </td>
+                                <td className="py-2 px-3 text-[#52665D] font-mono">
+                                  {log.recipientMasked || '—'}
+                                </td>
+                                <td className="py-2 px-3">
+                                  <span
+                                    className={`px-2 py-0.5 rounded font-semibold ${
+                                      log.status === 'sent'
+                                        ? 'bg-[#F0F8F3] text-[#075B60]'
+                                        : log.status === 'failed'
+                                          ? 'bg-red-50 text-red-700'
+                                          : 'bg-gray-100 text-gray-600'
+                                    }`}
+                                  >
+                                    {log.status}
+                                  </span>
+                                </td>
+                                <td className="py-2 px-3 text-[#52665D]">
+                                  {formatIstDateTime(log.createdAt)}
+                                </td>
+                                <td className="py-2 px-3 text-[#52665D]">
+                                  {log.errorMessage ? (
+                                    <span className="text-red-700">{log.errorMessage}</span>
+                                  ) : (
+                                    log.subject
+                                  )}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
 
@@ -3092,10 +3977,794 @@ export function AdminDashboardPage() {
                   </div>
                 </div>
               )}
+
+              {activeTab === 'seo' && (() => {
+                const currentOrigin =
+                  typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000';
+                const previewHost = isTemporaryPreviewHost(currentOrigin);
+                const liveIndexable = isEnvironmentIndexable(seoSettings, currentOrigin);
+                const resolvedBase = resolveCanonicalBase(seoSettings, currentOrigin);
+                const selectedRouteDef =
+                  STATIC_PUBLIC_ROUTES.find((r) => r.path === selectedSeoRoute) ||
+                  STATIC_PUBLIC_ROUTES[0];
+                const currentOverride = seoSettings.pageOverrides[selectedRouteDef.path] || {};
+                const validGaId = normalizeGaMeasurementId(seoSettings.gaMeasurementId);
+                const publishedPublicImages = draftSiteData.media.filter(
+                  (m) => m.visibility !== 'private',
+                );
+
+                return (
+                  <form onSubmit={handleSaveSeoSettings} className="space-y-6">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <h2 className="font-display font-bold text-xl text-[#103D32]">
+                          SEO, Local Search &amp; Google Integration
+                        </h2>
+                        <p className="text-xs text-[#52665D] mt-0.5">
+                          Manage Saharsa local SEO defaults, per-page metadata, XML sitemap, Search Console verification, and privacy-safe GA4 analytics.
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <a
+                          href="/sitemap.xml"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#103D32]/20 text-xs font-ui font-medium text-[#103D32] hover:bg-[#F0F8F3]"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          <span>sitemap.xml</span>
+                        </a>
+                        <a
+                          href="/robots.txt"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#103D32]/20 text-xs font-ui font-medium text-[#103D32] hover:bg-[#F0F8F3]"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          <span>robots.txt</span>
+                        </a>
+                        <button
+                          type="submit"
+                          disabled={savingSeoSettings}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#008C76] hover:bg-[#075B60] disabled:opacity-60 text-white text-xs font-ui font-semibold cursor-pointer"
+                        >
+                          <Save className="w-3.5 h-3.5" />
+                          <span>{savingSeoSettings ? 'Saving...' : 'Save SEO & Google Settings'}</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {!seoSchemaReady && storageBackend === 'supabase' && (
+                      <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+                        <p className="font-semibold">
+                          SEO Database Table Pending (004_seo_analytics.sql)
+                        </p>
+                        <p>
+                          Run{' '}
+                          <code className="font-mono bg-amber-100 px-1 py-0.5 rounded">
+                            supabase/migrations/004_seo_analytics.sql
+                          </code>{' '}
+                          in your Supabase SQL Editor to persist SEO, Search Console, and GA4 settings permanently across restarts.
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Live Indexing & Environment Protection Summary */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                      <div className="p-4 rounded-xl border border-[#103D32]/15 bg-[#F9FCFA] space-y-1">
+                        <p className="font-semibold text-[#103D32]">Search Indexing Status</p>
+                        <p
+                          className={
+                            liveIndexable
+                              ? 'text-[#075B60] font-semibold'
+                              : 'text-amber-800 font-semibold'
+                          }
+                        >
+                          {liveIndexable
+                            ? 'Live Indexing Allowed (index, follow)'
+                            : 'Preview Protection Active (noindex, nofollow)'}
+                        </p>
+                        <p className="text-[#52665D]">
+                          {previewHost && seoSettings.disallowPreviewHosts
+                            ? 'Current temporary preview host is automatically excluded from Google indexing.'
+                            : !seoSettings.indexingEnabled
+                              ? 'Enable "Allow Search Engine Indexing" below after pointing your custom domain.'
+                              : 'Public pages allow crawler indexing; /admin stays strictly noindex.'}
+                        </p>
+                      </div>
+
+                      <div className="p-4 rounded-xl border border-[#103D32]/15 bg-[#F9FCFA] space-y-1">
+                        <p className="font-semibold text-[#103D32]">Google Analytics 4 (GA4)</p>
+                        <p
+                          className={
+                            seoSettings.gaEnabled && validGaId
+                              ? 'text-[#075B60] font-semibold'
+                              : 'text-[#52665D] font-semibold'
+                          }
+                        >
+                          {seoSettings.gaEnabled && validGaId
+                            ? `Active (${validGaId})`
+                            : 'Disabled / Not Configured'}
+                        </p>
+                        <p className="text-[#52665D]">
+                          {seoSettings.gaConsentRequired
+                            ? 'Privacy consent banner enabled before tracking fires.'
+                            : 'Consent banner optional mode.'}{' '}
+                          Zero PII sent; /admin excluded.
+                        </p>
+                      </div>
+
+                      <div className="p-4 rounded-xl border border-[#103D32]/15 bg-[#F9FCFA] space-y-1">
+                        <p className="font-semibold text-[#103D32]">Google Search Console</p>
+                        <p
+                          className={
+                            seoSettings.gscVerificationCode
+                              ? 'text-[#075B60] font-semibold'
+                              : 'text-[#52665D] font-semibold'
+                          }
+                        >
+                          {seoSettings.gscVerificationCode
+                            ? 'Verification Meta Tag Ready'
+                            : 'Verification Code Not Entered'}
+                        </p>
+                        <p className="text-[#52665D]">
+                          {seoSettings.gscVerificationCode
+                            ? 'Tag is embedded on public HTML. Click Verify inside Google Search Console after deploying your custom domain.'
+                            : 'Add your HTML meta tag code from Google Search Console below.'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Domain & Indexing Controls */}
+                    <div className="p-5 rounded-2xl border border-[#103D32]/15 bg-[#F9FCFA] space-y-4">
+                      <h3 className="font-display font-bold text-base text-[#103D32] flex items-center gap-2">
+                        <ShieldCheck className="w-4 h-4 text-[#008C76]" />
+                        <span>Domain, Canonical URL &amp; Indexing Protection</span>
+                      </h3>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-medium text-[#52665D] mb-1">
+                            Canonical Production Domain (HTTPS Origin)
+                          </label>
+                          <input
+                            type="url"
+                            value={seoSettings.canonicalDomain}
+                            onChange={(e) =>
+                              setSeoSettings({ ...seoSettings, canonicalDomain: e.target.value })
+                            }
+                            placeholder="https://bhawnawellness.in"
+                            className="w-full px-3 py-2 rounded-lg border border-[#103D32]/20 bg-white text-sm"
+                          />
+                          <p className="text-[11px] text-[#52665D] mt-1">
+                            Effective canonical base:{' '}
+                            <span className="font-mono text-[#103D32]">{resolvedBase}</span>
+                          </p>
+                        </div>
+
+                        <div className="space-y-2.5 pt-1">
+                          <label className="flex items-start gap-2.5 text-xs text-[#172B25] cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={seoSettings.indexingEnabled}
+                              onChange={(e) =>
+                                setSeoSettings({
+                                  ...seoSettings,
+                                  indexingEnabled: e.target.checked,
+                                })
+                              }
+                              className="mt-0.5"
+                            />
+                            <span>
+                              <strong className="text-[#103D32]">
+                                Allow Search Engine Indexing (Production Launch)
+                              </strong>
+                              <span className="block text-[#52665D]">
+                                Keep unchecked on staging/preview links; enable once custom domain is live.
+                              </span>
+                            </span>
+                          </label>
+
+                          <label className="flex items-start gap-2.5 text-xs text-[#172B25] cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={seoSettings.disallowPreviewHosts}
+                              onChange={(e) =>
+                                setSeoSettings({
+                                  ...seoSettings,
+                                  disallowPreviewHosts: e.target.checked,
+                                })
+                              }
+                              className="mt-0.5"
+                            />
+                            <span>
+                              <strong className="text-[#103D32]">
+                                Automatically Block Temporary Preview Hosts (.run.app / localhost)
+                              </strong>
+                              <span className="block text-[#52665D]">
+                                Recommended: guarantees temporary preview URLs never get indexed in Google even after production launch.
+                              </span>
+                            </span>
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Google Analytics 4 & Search Console */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                      <div className="p-5 rounded-2xl border border-[#103D32]/15 bg-[#F9FCFA] space-y-4">
+                        <h3 className="font-display font-bold text-base text-[#103D32] flex items-center gap-2">
+                          <BarChart3 className="w-4 h-4 text-[#008C76]" />
+                          <span>Google Analytics 4 (GA4)</span>
+                        </h3>
+
+                        <label className="flex items-center gap-2 text-xs font-medium text-[#103D32] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={seoSettings.gaEnabled}
+                            onChange={(e) =>
+                              setSeoSettings({ ...seoSettings, gaEnabled: e.target.checked })
+                            }
+                          />
+                          <span>Enable GA4 Event &amp; Page View Tracking</span>
+                        </label>
+
+                        <div>
+                          <label className="block text-xs font-medium text-[#52665D] mb-1">
+                            GA4 Measurement ID (G-XXXXXXXXXX)
+                          </label>
+                          <input
+                            type="text"
+                            value={seoSettings.gaMeasurementId}
+                            onChange={(e) =>
+                              setSeoSettings({
+                                ...seoSettings,
+                                gaMeasurementId: e.target.value.toUpperCase(),
+                              })
+                            }
+                            placeholder="G-XXXXXXXXXX"
+                            className="w-full px-3 py-2 rounded-lg border border-[#103D32]/20 bg-white text-sm font-mono"
+                          />
+                        </div>
+
+                        <label className="flex items-start gap-2 text-xs text-[#172B25] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={seoSettings.gaConsentRequired}
+                            onChange={(e) =>
+                              setSeoSettings({
+                                ...seoSettings,
+                                gaConsentRequired: e.target.checked,
+                              })
+                            }
+                            className="mt-0.5"
+                          />
+                          <span>
+                            Require visitor privacy consent before loading GA4 (Recommended). Tracks page views, bookings, enquiries, WhatsApp, phone, directions, service, and program views with zero personal details.
+                          </span>
+                        </label>
+                      </div>
+
+                      <div className="p-5 rounded-2xl border border-[#103D32]/15 bg-[#F9FCFA] space-y-4">
+                        <h3 className="font-display font-bold text-base text-[#103D32] flex items-center gap-2">
+                          <Search className="w-4 h-4 text-[#008C76]" />
+                          <span>Google Search Console Verification</span>
+                        </h3>
+
+                        <div>
+                          <label className="block text-xs font-medium text-[#52665D] mb-1">
+                            HTML Meta Verification Token (or paste full Google &lt;meta&gt; tag)
+                          </label>
+                          <input
+                            type="text"
+                            value={seoSettings.gscVerificationCode}
+                            onChange={(e) =>
+                              setSeoSettings({
+                                ...seoSettings,
+                                gscVerificationCode: e.target.value,
+                              })
+                            }
+                            placeholder="Paste token or full <meta name='google-site-verification' ...>"
+                            className="w-full px-3 py-2 rounded-lg border border-[#103D32]/20 bg-white text-sm font-mono"
+                          />
+                        </div>
+
+                        <div className="p-3 rounded-xl bg-white border border-[#103D32]/10 text-xs text-[#52665D] space-y-1">
+                          <p className="font-semibold text-[#103D32]">Setup Checklist:</p>
+                          <p>1. Point your custom domain and save Canonical Domain above.</p>
+                          <p>2. Paste your Search Console verification token and click Save.</p>
+                          <p>3. Click Verify in Google Search Console, then submit /sitemap.xml.</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Global Bilingual SEO & Social Preview */}
+                    <div className="p-5 rounded-2xl border border-[#103D32]/15 bg-[#F9FCFA] space-y-4">
+                      <h3 className="font-display font-bold text-base text-[#103D32]">
+                        Homepage &amp; Default Bilingual Metadata + Social Sharing
+                      </h3>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <div className="flex justify-between text-xs text-[#52665D] mb-1">
+                            <span>Default Title (English)</span>
+                            <span className="tabular-nums">
+                              {seoSettings.defaultTitleEn.length}/60
+                            </span>
+                          </div>
+                          <input
+                            type="text"
+                            maxLength={120}
+                            value={seoSettings.defaultTitleEn}
+                            onChange={(e) =>
+                              setSeoSettings({ ...seoSettings, defaultTitleEn: e.target.value })
+                            }
+                            className="w-full px-3 py-2 rounded-lg border border-[#103D32]/20 bg-white text-sm"
+                          />
+                        </div>
+
+                        <div>
+                          <div className="flex justify-between text-xs text-[#52665D] mb-1">
+                            <span>Default Title (हिंदी)</span>
+                            <span className="tabular-nums">
+                              {seoSettings.defaultTitleHi.length}/60
+                            </span>
+                          </div>
+                          <input
+                            type="text"
+                            maxLength={120}
+                            value={seoSettings.defaultTitleHi}
+                            onChange={(e) =>
+                              setSeoSettings({ ...seoSettings, defaultTitleHi: e.target.value })
+                            }
+                            className="w-full px-3 py-2 rounded-lg border border-[#103D32]/20 bg-white text-sm"
+                          />
+                        </div>
+
+                        <div>
+                          <div className="flex justify-between text-xs text-[#52665D] mb-1">
+                            <span>Default Meta Description (English)</span>
+                            <span className="tabular-nums">
+                              {seoSettings.defaultDescriptionEn.length}/160
+                            </span>
+                          </div>
+                          <textarea
+                            rows={2}
+                            maxLength={320}
+                            value={seoSettings.defaultDescriptionEn}
+                            onChange={(e) =>
+                              setSeoSettings({
+                                ...seoSettings,
+                                defaultDescriptionEn: e.target.value,
+                              })
+                            }
+                            className="w-full px-3 py-2 rounded-lg border border-[#103D32]/20 bg-white text-sm"
+                          />
+                        </div>
+
+                        <div>
+                          <div className="flex justify-between text-xs text-[#52665D] mb-1">
+                            <span>Default Meta Description (हिंदी)</span>
+                            <span className="tabular-nums">
+                              {seoSettings.defaultDescriptionHi.length}/160
+                            </span>
+                          </div>
+                          <textarea
+                            rows={2}
+                            maxLength={320}
+                            value={seoSettings.defaultDescriptionHi}
+                            onChange={(e) =>
+                              setSeoSettings({
+                                ...seoSettings,
+                                defaultDescriptionHi: e.target.value,
+                              })
+                            }
+                            className="w-full px-3 py-2 rounded-lg border border-[#103D32]/20 bg-white text-sm"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-medium text-[#52665D] mb-1">
+                            Social Sharing Image (Open Graph / Twitter Card)
+                          </label>
+                          <div className="space-y-2">
+                            <input
+                              type="text"
+                              value={seoSettings.socialImage}
+                              onChange={(e) =>
+                                setSeoSettings({ ...seoSettings, socialImage: e.target.value })
+                              }
+                              placeholder="/assets/aistudio/265_c54d3a65.jpeg"
+                              className="w-full px-3 py-2 rounded-lg border border-[#103D32]/20 bg-white text-sm"
+                            />
+                            {publishedPublicImages.length > 0 && (
+                              <select
+                                value=""
+                                onChange={(e) => {
+                                  if (e.target.value) {
+                                    setSeoSettings({ ...seoSettings, socialImage: e.target.value });
+                                  }
+                                }}
+                                className="w-full px-3 py-1.5 rounded-lg border border-[#103D32]/15 bg-white text-xs text-[#52665D]"
+                              >
+                                <option value="">Choose from Media Library...</option>
+                                {publishedPublicImages.map((m) => (
+                                  <option key={m.id} value={m.url}>
+                                    {m.category} — {m.captionEn || m.placement || m.url}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Live Google Search Snippet Preview */}
+                        <div className="p-4 rounded-xl bg-white border border-[#103D32]/15 space-y-1">
+                          <p className="text-[11px] font-ui font-semibold text-[#075B60] uppercase tracking-wider">
+                            Google Search Snippet Preview
+                          </p>
+                          <p className="text-xs text-[#52665D] truncate">{resolvedBase}/</p>
+                          <p className="text-base font-semibold text-[#1a0dab] leading-snug line-clamp-1">
+                            {seoSettings.defaultTitleEn}
+                          </p>
+                          <p className="text-xs text-[#4d5156] leading-relaxed line-clamp-2">
+                            {seoSettings.defaultDescriptionEn}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Per-Page SEO Overrides */}
+                    <div className="p-5 rounded-2xl border border-[#103D32]/15 bg-[#F9FCFA] space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <h3 className="font-display font-bold text-base text-[#103D32]">
+                            Per-Page SEO Overrides
+                          </h3>
+                          <p className="text-xs text-[#52665D]">
+                            Customize English/Hindi SEO titles, meta descriptions, or noindex status for individual public pages. Individual service, product, and blog pages auto-generate dynamic SEO from their content.
+                          </p>
+                        </div>
+                        <select
+                          value={selectedRouteDef.path}
+                          onChange={(e) => setSelectedSeoRoute(e.target.value)}
+                          className="px-3 py-2 rounded-lg border border-[#103D32]/20 bg-white text-sm font-medium text-[#103D32]"
+                        >
+                          {STATIC_PUBLIC_ROUTES.map((r) => (
+                            <option key={r.path} value={r.path}>
+                              {r.labelEn} ({r.path})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-medium text-[#52665D] mb-1">
+                            Page Title Override (English)
+                          </label>
+                          <input
+                            type="text"
+                            maxLength={120}
+                            value={currentOverride.titleEn || ''}
+                            placeholder={selectedRouteDef.titleEn}
+                            onChange={(e) =>
+                              setSeoSettings({
+                                ...seoSettings,
+                                pageOverrides: {
+                                  ...seoSettings.pageOverrides,
+                                  [selectedRouteDef.path]: {
+                                    ...currentOverride,
+                                    titleEn: e.target.value,
+                                  },
+                                },
+                              })
+                            }
+                            className="w-full px-3 py-2 rounded-lg border border-[#103D32]/20 bg-white text-sm"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-medium text-[#52665D] mb-1">
+                            Page Title Override (हिंदी)
+                          </label>
+                          <input
+                            type="text"
+                            maxLength={120}
+                            value={currentOverride.titleHi || ''}
+                            placeholder={selectedRouteDef.titleHi}
+                            onChange={(e) =>
+                              setSeoSettings({
+                                ...seoSettings,
+                                pageOverrides: {
+                                  ...seoSettings.pageOverrides,
+                                  [selectedRouteDef.path]: {
+                                    ...currentOverride,
+                                    titleHi: e.target.value,
+                                  },
+                                },
+                              })
+                            }
+                            className="w-full px-3 py-2 rounded-lg border border-[#103D32]/20 bg-white text-sm"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-medium text-[#52665D] mb-1">
+                            Meta Description Override (English)
+                          </label>
+                          <textarea
+                            rows={2}
+                            maxLength={320}
+                            value={currentOverride.descriptionEn || ''}
+                            placeholder={selectedRouteDef.descriptionEn}
+                            onChange={(e) =>
+                              setSeoSettings({
+                                ...seoSettings,
+                                pageOverrides: {
+                                  ...seoSettings.pageOverrides,
+                                  [selectedRouteDef.path]: {
+                                    ...currentOverride,
+                                    descriptionEn: e.target.value,
+                                  },
+                                },
+                              })
+                            }
+                            className="w-full px-3 py-2 rounded-lg border border-[#103D32]/20 bg-white text-sm"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-medium text-[#52665D] mb-1">
+                            Meta Description Override (हिंदी)
+                          </label>
+                          <textarea
+                            rows={2}
+                            maxLength={320}
+                            value={currentOverride.descriptionHi || ''}
+                            placeholder={selectedRouteDef.descriptionHi}
+                            onChange={(e) =>
+                              setSeoSettings({
+                                ...seoSettings,
+                                pageOverrides: {
+                                  ...seoSettings.pageOverrides,
+                                  [selectedRouteDef.path]: {
+                                    ...currentOverride,
+                                    descriptionHi: e.target.value,
+                                  },
+                                },
+                              })
+                            }
+                            className="w-full px-3 py-2 rounded-lg border border-[#103D32]/20 bg-white text-sm"
+                          />
+                        </div>
+                      </div>
+
+                      <label className="flex items-center gap-2 text-xs text-[#172B25] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(currentOverride.noindex)}
+                          onChange={(e) =>
+                            setSeoSettings({
+                              ...seoSettings,
+                              pageOverrides: {
+                                ...seoSettings.pageOverrides,
+                                [selectedRouteDef.path]: {
+                                  ...currentOverride,
+                                  noindex: e.target.checked,
+                                },
+                              },
+                            })
+                          }
+                        />
+                        <span>
+                          Exclude <strong>{selectedRouteDef.path}</strong> from search indexing &amp; XML sitemap (noindex)
+                        </span>
+                      </label>
+                    </div>
+                  </form>
+                );
+              })()}
             </div>
           </div>
         </div>
       </div>
+
+      {/* Bilingual WhatsApp Message Composer Modal */}
+      {waComposer && draftSiteData && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="WhatsApp Message Composer"
+          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+        >
+          <div className="max-w-lg w-full bg-white rounded-2xl border border-[#103D32]/15 shadow-2xl overflow-hidden">
+            <div className="px-5 py-4 bg-[#103D32] text-white flex items-center justify-between gap-3">
+              <div>
+                <h3 className="font-display font-bold text-base">
+                  WhatsApp Message Composer
+                </h3>
+                <p className="text-xs text-[#B4DB65]">
+                  {waComposer.mode === 'appointment'
+                    ? `${waComposer.appointment.fullName} (+91 ${waComposer.appointment.mobileNumber})`
+                    : `${waComposer.enquiry.name} (+91 ${waComposer.enquiry.phone})`}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setWaComposer(null)}
+                aria-label="Close WhatsApp composer"
+                className="p-1 rounded-lg hover:bg-white/15 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4">
+              {/* Language & Template Controls */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap gap-1.5">
+                  {waComposer.mode === 'appointment'
+                    ? (
+                        [
+                          { id: 'confirmation', label: 'Confirmation' },
+                          { id: 'reschedule', label: 'Reschedule' },
+                          { id: 'followup', label: 'Follow-Up' },
+                        ] as const
+                      ).map((tpl) => (
+                        <button
+                          key={tpl.id}
+                          type="button"
+                          onClick={() => {
+                            const nextMsg = generateAppointmentWhatsAppTemplate(
+                              waComposer.appointment,
+                              tpl.id,
+                              waComposer.lang,
+                              draftSiteData.settings,
+                            );
+                            setWaComposer({
+                              ...waComposer,
+                              template: tpl.id,
+                              message: nextMsg,
+                            });
+                          }}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-ui font-medium cursor-pointer ${
+                            waComposer.template === tpl.id
+                              ? 'bg-[#103D32] text-white'
+                              : 'bg-[#F0F8F3] text-[#103D32] hover:bg-[#E1F3E9]'
+                          }`}
+                        >
+                          {tpl.label}
+                        </button>
+                      ))
+                    : (
+                        [
+                          { id: 'reply', label: 'Enquiry Reply' },
+                          { id: 'consultation_invite', label: 'Consultation Invite' },
+                        ] as const
+                      ).map((tpl) => (
+                        <button
+                          key={tpl.id}
+                          type="button"
+                          onClick={() => {
+                            const nextMsg = generateEnquiryWhatsAppTemplate(
+                              waComposer.enquiry,
+                              tpl.id,
+                              waComposer.lang,
+                              draftSiteData.settings,
+                            );
+                            setWaComposer({
+                              ...waComposer,
+                              template: tpl.id,
+                              message: nextMsg,
+                            });
+                          }}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-ui font-medium cursor-pointer ${
+                            waComposer.template === tpl.id
+                              ? 'bg-[#103D32] text-white'
+                              : 'bg-[#F0F8F3] text-[#103D32] hover:bg-[#E1F3E9]'
+                          }`}
+                        >
+                          {tpl.label}
+                        </button>
+                      ))}
+                </div>
+
+                <div className="flex items-center gap-1 rounded-lg border border-[#103D32]/15 p-0.5 bg-[#F9FCFA]">
+                  {(['en', 'hi'] as const).map((lng) => (
+                    <button
+                      key={lng}
+                      type="button"
+                      onClick={() => {
+                        const nextMsg =
+                          waComposer.mode === 'appointment'
+                            ? generateAppointmentWhatsAppTemplate(
+                                waComposer.appointment,
+                                waComposer.template,
+                                lng,
+                                draftSiteData.settings,
+                              )
+                            : generateEnquiryWhatsAppTemplate(
+                                waComposer.enquiry,
+                                waComposer.template,
+                                lng,
+                                draftSiteData.settings,
+                              );
+                        setWaComposer({
+                          ...waComposer,
+                          lang: lng,
+                          message: nextMsg,
+                        });
+                      }}
+                      className={`px-2.5 py-1 rounded-md text-xs font-ui font-semibold cursor-pointer ${
+                        waComposer.lang === lng
+                          ? 'bg-[#008C76] text-white'
+                          : 'text-[#52665D] hover:text-[#103D32]'
+                      }`}
+                    >
+                      {lng === 'en' ? 'English' : 'हिंदी'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-ui font-medium text-[#52665D] mb-1">
+                  Editable WhatsApp Message
+                </label>
+                <textarea
+                  rows={7}
+                  value={waComposer.message}
+                  onChange={(e) =>
+                    setWaComposer({ ...waComposer, message: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#103D32]/20 bg-[#F9FCFA] text-sm leading-relaxed focus:outline-2 focus:outline-[#008C76]"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(waComposer.message);
+                      setWaCopied(true);
+                      setTimeout(() => setWaCopied(false), 2000);
+                    } catch {
+                      // ignore clipboard blocked
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#103D32]/20 text-xs font-ui font-medium text-[#103D32] hover:bg-[#F0F8F3] cursor-pointer"
+                >
+                  {waCopied ? (
+                    <Check className="w-3.5 h-3.5 text-[#008C76]" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5" />
+                  )}
+                  <span>{waCopied ? 'Copied' : 'Copy Message'}</span>
+                </button>
+
+                <a
+                  href={buildWhatsAppUrl(
+                    waComposer.message,
+                    `91${
+                      waComposer.mode === 'appointment'
+                        ? waComposer.appointment.mobileNumber
+                        : waComposer.enquiry.phone
+                    }`,
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-[#103D32] text-xs font-ui font-bold"
+                >
+                  <WhatsAppIcon className="w-4 h-4 text-[#103D32]" />
+                  <span>Open in WhatsApp</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Delete Confirmation Dialog (in-page modal, never window.confirm) */}
       {pendingDelete && (

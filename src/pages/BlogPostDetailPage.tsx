@@ -15,12 +15,17 @@ export function BlogPostDetailPage() {
 
   if (!post) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-20 text-center space-y-4">
-        <h1 className="font-display font-bold text-3xl text-[#103D32]">Article Not Found</h1>
-        <Link to="/blog" className="inline-block px-5 py-3 rounded-xl bg-[#008C76] text-white text-sm">
-          {t.nav.blog}
-        </Link>
-      </div>
+      <>
+        <SeoHead noindex />
+        <div className="max-w-4xl mx-auto px-4 py-20 text-center space-y-4">
+          <h1 className="font-display font-bold text-3xl text-[#103D32]">
+            {lang === 'hi' ? 'लेख उपलब्ध नहीं है' : 'Article Not Found'}
+          </h1>
+          <Link to="/blog" className="inline-block px-5 py-3 rounded-xl bg-[#008C76] text-white text-sm">
+            {t.nav.blog}
+          </Link>
+        </div>
+      </>
     );
   }
 
@@ -42,7 +47,7 @@ export function BlogPostDetailPage() {
 
   return (
     <>
-      <SeoHead title={`${post.titleEn} – Bhawna Wellness Center`} description={post.excerptEn} />
+      <SeoHead />
       <PageHeaderBanner
         title={title}
         subtitle={`${post.category} · ${post.publishedAt} · ${post.readMinutes} min read`}
@@ -55,7 +60,11 @@ export function BlogPostDetailPage() {
           <div className="rounded-3xl overflow-hidden border border-[#103D32]/10 aspect-[4/3]">
             <SafeImage
               src={post.coverImage}
-              alt={title}
+              alt={
+                lang === 'hi'
+                  ? `${title} – भावना वेलनेस ब्लॉग सहरसा`
+                  : `${title} – Bhawna Wellness Blog Saharsa`
+              }
               objectPosition="center top"
               className="w-full h-full object-cover"
             />

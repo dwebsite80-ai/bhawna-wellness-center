@@ -1,12 +1,10 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { SeoHead } from '../components/SeoHead';
 import { HeroSection } from '../components/HeroSection';
 import { FocusAreasStrip } from '../components/FocusAreasStrip';
 import { ServicesSection } from '../components/ServicesSection';
 import { AboutSection } from '../components/AboutSection';
 import { ProgramsSection } from '../components/ProgramsSection';
-import { HealthToolsWidget } from '../components/HealthToolsWidget';
-import { WellnessAssessmentWidget } from '../components/WellnessAssessmentWidget';
 import { BreakfastTeaSection } from '../components/BreakfastTeaSection';
 import { ProductsSection } from '../components/ProductsSection';
 import { TransformationsReviewsSection } from '../components/TransformationsReviewsSection';
@@ -17,20 +15,39 @@ import { FaqSection } from '../components/FaqSection';
 import { ContactSection } from '../components/ContactSection';
 import { FinalCtaSection } from '../components/FinalCtaSection';
 
+const HealthToolsWidget = lazy(() =>
+  import('../components/HealthToolsWidget').then((m) => ({ default: m.HealthToolsWidget })),
+);
+const WellnessAssessmentWidget = lazy(() =>
+  import('../components/WellnessAssessmentWidget').then((m) => ({
+    default: m.WellnessAssessmentWidget,
+  })),
+);
+
+function SectionSkeleton({ minHeightClass = 'min-h-[360px]' }: { minHeightClass?: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`${minHeightClass} bg-[#F9FCFA] border-b border-[#103D32]/10`}
+    />
+  );
+}
+
 export function HomePage() {
   return (
     <>
-      <SeoHead
-        title="Bhawna Wellness Center Saharsa – Nutrition & Fitness"
-        description="Discover personalized nutrition guidance, weight management, healthy breakfast, American Tea, BMI checkup, and fitness support at Bhawna Wellness Center, Saharsa."
-      />
+      <SeoHead />
       <HeroSection />
       <FocusAreasStrip />
       <ServicesSection />
       <AboutSection compact />
       <ProgramsSection />
-      <HealthToolsWidget />
-      <WellnessAssessmentWidget />
+      <Suspense fallback={<SectionSkeleton minHeightClass="min-h-[420px]" />}>
+        <HealthToolsWidget />
+      </Suspense>
+      <Suspense fallback={<SectionSkeleton minHeightClass="min-h-[360px]" />}>
+        <WellnessAssessmentWidget />
+      </Suspense>
       <BreakfastTeaSection />
       <ProductsSection />
       <TransformationsReviewsSection />

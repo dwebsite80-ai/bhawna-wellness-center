@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { INITIAL_SITE_DATA } from '../data/seedContent';
 import { TRANSLATIONS, type TranslationDict } from '../data/translations';
 import type { Language, SiteData } from '../types/wellness';
@@ -18,6 +18,26 @@ const WellnessContext = createContext<WellnessContextValue | null>(null);
 
 const LANG_STORAGE_KEY = 'bwc_preferred_lang';
 
+declare global {
+  interface Window {
+    __BWC_INITIAL_DATA__?: SiteData;
+  }
+}
+
+function readHydratedSiteData(): { data: SiteData; hydrated: boolean } {
+  try {
+    if (typeof window !== 'undefined' && window.__BWC_INITIAL_DATA__?.settings) {
+      const payload = window.__BWC_INITIAL_DATA__;
+      // Consume once so memory isn't retained unnecessarily
+      delete window.__BWC_INITIAL_DATA__;
+      return { data: payload, hydrated: true };
+    }
+  } catch {
+    // ignore malformed global payload
+  }
+  return { data: INITIAL_SITE_DATA, hydrated: false };
+}
+
 export function WellnessProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Language>(() => {
     try {
@@ -28,8 +48,9 @@ export function WellnessProvider({ children }: { children: React.ReactNode }) {
     }
   });
 
-  const [siteData, setSiteData] = useState<SiteData>(INITIAL_SITE_DATA);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const initialHydration = useMemo(() => readHydratedSiteData(), []);
+  const [siteData, setSiteData] = useState<SiteData>(initialHydration.data);
+  const [isLoading, setIsLoading] = useState<boolean>(!initialHydration.hydrated);
 
   const setLang = useCallback((next: Language) => {
     setLangState(next);
@@ -41,12 +62,20 @@ export function WellnessProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const toggleLang = useCallback(() => {
-    setLang(lang === 'en' ? 'hi' : 'en');
-  }, [lang, setLang]);
+    setLangState((prev) => {
+      const next = prev === 'en' ? 'hi' : 'en';
+      try {
+        window.localStorage.setItem(LANG_STORAGE_KEY, next);
+      } catch {
+        // ignore storage failure
+      }
+      return next;
+    });
+  }, []);
 
   const refreshSiteData = useCallback(async () => {
     try {
-      const res = await fetch('/api/site-data');
+      const res = await fetch('/api/site-data', { cache: 'default' });
       if (res.ok) {
         const data = (await res.json()) as SiteData;
         if (data?.settings) {
@@ -61,26 +90,31 @@ export function WellnessProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    void refreshSiteData();
-  }, [refreshSiteData]);
+    if (!initialHydration.hydrated) {
+      void refreshSiteData();
+    }
+  }, [initialHydration.hydrated, refreshSiteData]);
 
   useEffect(() => {
     document.documentElement.lang = lang === 'hi' ? 'hi' : 'en';
   }, [lang]);
 
+  const contextValue = useMemo<WellnessContextValue>(
+    () => ({
+      lang,
+      setLang,
+      toggleLang,
+      t: TRANSLATIONS[lang],
+      siteData,
+      isLoading,
+      refreshSiteData,
+      setSiteDataLocal: setSiteData,
+    }),
+    [lang, setLang, toggleLang, siteData, isLoading, refreshSiteData],
+  );
+
   return (
-    <WellnessContext.Provider
-      value={{
-        lang,
-        setLang,
-        toggleLang,
-        t: TRANSLATIONS[lang],
-        siteData,
-        isLoading,
-        refreshSiteData,
-        setSiteDataLocal: setSiteData,
-      }}
-    >
+    <WellnessContext.Provider value={contextValue}>
       {children}
     </WellnessContext.Provider>
   );

@@ -9,12 +9,18 @@ import {
 } from 'lucide-react';
 import { useWellness } from '../context/WellnessContext';
 import { buildWhatsAppUrl, formatTelHref } from '../utils/whatsapp';
+import { trackAnalyticsEvent } from '../utils/analytics';
+import { normalizeGaMeasurementId } from '../utils/seo';
+import { OPEN_CONSENT_BANNER_EVENT } from './AnalyticsConsentBanner';
 import { BrandMark } from './BrandMark';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
 export function Footer() {
   const { lang, t, siteData } = useWellness();
-  const { settings, services } = siteData;
+  const { settings, services, seo } = siteData;
+  const showConsentToggle = Boolean(
+    seo?.gaEnabled && normalizeGaMeasurementId(seo?.gaMeasurementId || ''),
+  );
 
   const whatsappUrl = buildWhatsAppUrl(
     'Hello Bhawna Wellness Center, I would like to enquire about your wellness services.',
@@ -170,12 +176,14 @@ export function Footer() {
                 <div className="flex flex-col gap-1 tabular-nums">
                   <a
                     href={formatTelHref(settings.primaryPhone)}
+                    onClick={() => trackAnalyticsEvent('phone_click', { location: 'footer_primary' })}
                     className="hover:text-[#B4DB65] transition-colors"
                   >
                     {settings.primaryPhone}
                   </a>
                   <a
                     href={formatTelHref(settings.secondaryPhone)}
+                    onClick={() => trackAnalyticsEvent('phone_click', { location: 'footer_secondary' })}
                     className="hover:text-[#B4DB65] transition-colors"
                   >
                     {settings.secondaryPhone}
@@ -189,6 +197,7 @@ export function Footer() {
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackAnalyticsEvent('whatsapp_click', { location: 'footer' })}
                 className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white hover:bg-[#F0F8F3] text-[#103D32] font-semibold text-sm transition-colors"
               >
                 <WhatsAppIcon colored className="w-4 h-4" />
@@ -198,6 +207,7 @@ export function Footer() {
                 href={settings.googleMapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackAnalyticsEvent('directions_click', { location: 'footer' })}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-white/25 hover:border-[#B4DB65] text-white hover:text-[#B4DB65] text-sm transition-colors"
               >
                 <span>{t.actions.getDirections}</span>
@@ -259,6 +269,15 @@ export function Footer() {
             <Link to="/health-disclaimer" className="hover:text-white transition-colors">
               {t.footer.disclaimer}
             </Link>
+            {showConsentToggle && (
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event(OPEN_CONSENT_BANNER_EVENT))}
+                className="hover:text-white transition-colors cursor-pointer"
+              >
+                {lang === 'hi' ? 'एनालिटिक्स विकल्प' : 'Analytics Preferences'}
+              </button>
+            )}
             <Link
               to="/admin"
               className="inline-flex items-center gap-1 text-white/75 hover:text-[#B4DB65] transition-colors"

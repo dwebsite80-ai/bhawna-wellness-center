@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useWellness } from '../context/WellnessContext';
 import { buildWhatsAppUrl, formatTelHref } from '../utils/whatsapp';
+import { trackAnalyticsEvent } from '../utils/analytics';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
 export function FloatingContact() {
@@ -57,6 +58,7 @@ export function FloatingContact() {
 
               <a
                 href={formatTelHref(settings.primaryPhone)}
+                onClick={() => trackAnalyticsEvent('phone_click', { location: 'floating_panel' })}
                 className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-[#F0F8F3] text-[#172B25] transition-colors"
               >
                 <span className="w-9 h-9 rounded-lg bg-[#F0F8F3] text-[#075B60] flex items-center justify-center shrink-0">
@@ -72,6 +74,7 @@ export function FloatingContact() {
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackAnalyticsEvent('whatsapp_click', { location: 'floating_panel' })}
                 className="flex items-center gap-3 p-2.5 rounded-xl bg-[#F0F8F3] hover:bg-[#65B946]/20 text-[#103D32] transition-colors"
               >
                 <span className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0">
@@ -87,6 +90,7 @@ export function FloatingContact() {
                 href={settings.googleMapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackAnalyticsEvent('directions_click', { location: 'floating_panel' })}
                 className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-[#F0F8F3] text-[#172B25] transition-colors"
               >
                 <span className="w-9 h-9 rounded-lg bg-[#F0F8F3] text-[#008C76] flex items-center justify-center shrink-0">
@@ -122,6 +126,7 @@ export function FloatingContact() {
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => trackAnalyticsEvent('whatsapp_click', { location: 'floating_fab' })}
             aria-label="Chat on WhatsApp"
             className="w-14 h-14 flex items-center justify-center drop-shadow-xl transition-transform duration-200 hover:scale-105"
           >
@@ -137,6 +142,7 @@ export function FloatingContact() {
       >
         <a
           href={formatTelHref(settings.primaryPhone)}
+          onClick={() => trackAnalyticsEvent('phone_click', { location: 'mobile_bottom_bar' })}
           className="flex flex-col items-center justify-center gap-0.5 text-[#172B25] hover:text-[#075B60] text-[11px] font-ui font-medium"
         >
           <Phone className="w-4 h-4 text-[#075B60]" />
@@ -146,6 +152,7 @@ export function FloatingContact() {
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() => trackAnalyticsEvent('whatsapp_click', { location: 'mobile_bottom_bar' })}
           className="flex flex-col items-center justify-center gap-0.5 text-[#172B25] hover:text-[#008C76] text-[11px] font-ui font-medium"
         >
           <WhatsAppIcon colored className="w-4 h-4" />
@@ -155,6 +162,7 @@ export function FloatingContact() {
           href={settings.googleMapsUrl}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() => trackAnalyticsEvent('directions_click', { location: 'mobile_bottom_bar' })}
           className="flex flex-col items-center justify-center gap-0.5 text-[#172B25] hover:text-[#075B60] text-[11px] font-ui font-medium"
         >
           <MapPin className="w-4 h-4 text-[#008C76]" />

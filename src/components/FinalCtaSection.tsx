@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Phone } from 'lucide-react';
 import { useWellness } from '../context/WellnessContext';
 import { buildWhatsAppUrl, formatTelHref } from '../utils/whatsapp';
+import { trackAnalyticsEvent } from '../utils/analytics';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
 export function FinalCtaSection() {
@@ -40,6 +41,7 @@ export function FinalCtaSection() {
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => trackAnalyticsEvent('whatsapp_click', { location: 'final_cta' })}
             className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white text-[#103D32] hover:bg-[#F0F8F3] btn-type text-sm transition-colors"
           >
             <WhatsAppIcon colored className="w-4 h-4" />
@@ -48,6 +50,7 @@ export function FinalCtaSection() {
 
           <a
             href={formatTelHref(settings.primaryPhone)}
+            onClick={() => trackAnalyticsEvent('phone_click', { location: 'final_cta' })}
             className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl border border-white/25 hover:border-[#B4DB65] text-white hover:text-[#B4DB65] btn-type text-sm transition-colors tabular-nums"
           >
             <Phone className="w-4 h-4" />

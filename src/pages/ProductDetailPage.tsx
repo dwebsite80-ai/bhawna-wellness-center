@@ -6,6 +6,7 @@ import { SeoHead } from '../components/SeoHead';
 import { PageHeaderBanner } from '../components/PageHeaderBanner';
 import { SafeImage } from '../components/SafeImage';
 import { buildProductEnquiryUrl } from '../utils/whatsapp';
+import { trackAnalyticsEvent } from '../utils/analytics';
 import { WhatsAppIcon } from '../components/WhatsAppIcon';
 
 export function ProductDetailPage() {
@@ -17,17 +18,20 @@ export function ProductDetailPage() {
 
   if (!product) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-20 text-center space-y-4">
-        <h1 className="font-display font-bold text-3xl text-[#103D32]">
-          {lang === 'hi' ? 'उत्पाद उपलब्ध नहीं है' : 'Product Not Found'}
-        </h1>
-        <Link
-          to="/products"
-          className="inline-block px-5 py-3 rounded-xl bg-[#008C76] text-white btn-type text-sm"
-        >
-          {t.nav.products}
-        </Link>
-      </div>
+      <>
+        <SeoHead noindex />
+        <div className="max-w-4xl mx-auto px-4 py-20 text-center space-y-4">
+          <h1 className="font-display font-bold text-3xl text-[#103D32]">
+            {lang === 'hi' ? 'उत्पाद उपलब्ध नहीं है' : 'Product Not Found'}
+          </h1>
+          <Link
+            to="/products"
+            className="inline-block px-5 py-3 rounded-xl bg-[#008C76] text-white btn-type text-sm"
+          >
+            {t.nav.products}
+          </Link>
+        </div>
+      </>
     );
   }
 
@@ -37,10 +41,7 @@ export function ProductDetailPage() {
 
   return (
     <>
-      <SeoHead
-        title={`${product.nameEn} – Bhawna Wellness Center Saharsa`}
-        description={product.descriptionEn}
-      />
+      <SeoHead />
       <PageHeaderBanner
         title={name}
         subtitle={product.category}
@@ -51,7 +52,15 @@ export function ProductDetailPage() {
       <section className="py-14 bg-white">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 rounded-3xl overflow-hidden border border-[#103D32]/10 aspect-[4/3]">
-            <SafeImage src={product.image} alt={name} className="w-full h-full object-cover" />
+            <SafeImage
+              src={product.image}
+              alt={
+                lang === 'hi'
+                  ? `${name} – भावना वेलनेस सेंटर सहरसा`
+                  : `${name} – Bhawna Wellness Center Saharsa`
+              }
+              className="w-full h-full object-cover"
+            />
           </div>
 
           <div className="lg:col-span-6 space-y-5">
@@ -80,6 +89,12 @@ export function ProductDetailPage() {
                 href={buildProductEnquiryUrl(product.nameEn, settings.whatsappNumber)}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() =>
+                  trackAnalyticsEvent('whatsapp_click', {
+                    location: 'product_detail',
+                    product_slug: product.slug,
+                  })
+                }
                 className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#008C76] hover:bg-[#075B60] text-white btn-type text-sm"
               >
                 <WhatsAppIcon className="w-4 h-4 text-white" />

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Leaf } from 'lucide-react';
+import { getOptimizedAssetEntry } from '../utils/imageOptimization';
 
 interface SafeImageProps {
   src: string;
@@ -7,6 +8,11 @@ interface SafeImageProps {
   className?: string;
   fallbackTitle?: string;
   loading?: 'lazy' | 'eager';
+  decoding?: 'async' | 'sync' | 'auto';
+  fetchPriority?: 'high' | 'low' | 'auto';
+  sizes?: string;
+  width?: number;
+  height?: number;
   objectPosition?: string;
 }
 
@@ -16,6 +22,11 @@ export function SafeImage({
   className = 'w-full h-full object-cover',
   fallbackTitle,
   loading = 'lazy',
+  decoding = 'async',
+  fetchPriority = 'auto',
+  sizes = '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 480px',
+  width,
+  height,
   objectPosition = 'center center',
 }: SafeImageProps) {
   const [failed, setFailed] = useState(false);
@@ -39,15 +50,34 @@ export function SafeImage({
     );
   }
 
-  return (
+  const optimized = getOptimizedAssetEntry(src);
+  const resolvedWidth = width ?? optimized?.width;
+  const resolvedHeight = height ?? optimized?.height;
+
+  const imgElement = (
     <img
       src={src}
       alt={alt}
+      width={resolvedWidth}
+      height={resolvedHeight}
       loading={loading}
+      decoding={decoding}
+      fetchPriority={fetchPriority}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       className={className}
       style={{ objectPosition }}
     />
   );
+
+  if (optimized) {
+    return (
+      <picture className="contents">
+        <source type="image/webp" srcSet={optimized.webpSrcSet} sizes={sizes} />
+        {imgElement}
+      </picture>
+    );
+  }
+
+  return imgElement;
 }

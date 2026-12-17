@@ -45,14 +45,22 @@ export function JourneyProcessSection() {
             <div className="rounded-2xl overflow-hidden border border-white/15 aspect-[4/3]">
               <SafeImage
                 src={UPLOADED_ASSETS.maleCoachWriting}
-                alt="Coach preparing a personalized nutrition plan at Bhawna Wellness Center desk"
+                alt={
+                  lang === 'hi'
+                    ? 'भावना वेलनेस सेंटर डेस्क पर व्यक्तिगत पोषण योजना तैयार करते कोच'
+                    : 'Coach preparing a personalized nutrition plan at Bhawna Wellness Center desk'
+                }
                 className="w-full h-full object-cover"
               />
             </div>
             <div className="rounded-2xl overflow-hidden border border-white/15 aspect-[4/3]">
               <SafeImage
                 src={UPLOADED_ASSETS.femaleCoachWriting}
-                alt="Senior wellness coach reviewing nutrition progress logs at Bhawna Wellness Center"
+                alt={
+                  lang === 'hi'
+                    ? 'भावना वेलनेस सेंटर में पोषण प्रगति की समीक्षा करती वरिष्ठ वेलनेस कोच'
+                    : 'Senior wellness coach reviewing nutrition progress logs at Bhawna Wellness Center'
+                }
                 className="w-full h-full object-cover"
               />
             </div>

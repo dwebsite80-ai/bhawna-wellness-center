@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Coffee, Clock, MapPin, Sparkles } from 'lucide-react';
 import { useWellness } from '../context/WellnessContext';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
+import { trackAnalyticsEvent } from '../utils/analytics';
 import { SafeImage } from './SafeImage';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
@@ -25,14 +26,22 @@ export function BreakfastTeaSection() {
             <div className="rounded-3xl overflow-hidden border border-[#103D32]/10 shadow-md aspect-[4/3] sm:col-span-2">
               <SafeImage
                 src={settings.teaImage}
-                alt="Fresh American Tea served at Bhawna Wellness Center Saharsa with center timings poster"
+                alt={
+                  lang === 'hi'
+                    ? 'भावना वेलनेस सेंटर सहरसा में ताज़ी अमेरिकन टी और केंद्र समय विवरण'
+                    : 'Fresh American Tea served at Bhawna Wellness Center Saharsa with center timings poster'
+                }
                 className="w-full h-full object-cover"
               />
             </div>
             <div className="rounded-2xl overflow-hidden border border-[#103D32]/10 aspect-[4/3]">
               <SafeImage
                 src={settings.breakfastImage}
-                alt="Hygienic beverage preparation station with gloves and dispenser at Bhawna Wellness Center"
+                alt={
+                  lang === 'hi'
+                    ? 'भावना वेलनेस सेंटर सहरसा का स्वच्छ पेय तैयारी स्टेशन'
+                    : 'Hygienic beverage preparation station with gloves and dispenser at Bhawna Wellness Center'
+                }
                 className="w-full h-full object-cover"
               />
             </div>
@@ -117,6 +126,7 @@ export function BreakfastTeaSection() {
                 href={teaEnquiryUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackAnalyticsEvent('whatsapp_click', { location: 'breakfast_tea' })}
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#008C76] hover:bg-[#075B60] text-white btn-type text-sm transition-colors"
               >
                 <WhatsAppIcon className="w-4 h-4 text-white" />

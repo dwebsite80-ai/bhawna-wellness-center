@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, ArrowRight } from 'lucide-react';
 import { useWellness } from '../context/WellnessContext';
 import { buildServiceEnquiryUrl } from '../utils/whatsapp';
+import { trackAnalyticsEvent } from '../utils/analytics';
 import { SafeImage } from './SafeImage';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
@@ -12,6 +13,19 @@ export function ProgramsSection() {
   const [selectedId, setSelectedId] = useState<string>(programs[0]?.id || '');
 
   const activeProgram = programs.find((p) => p.id === selectedId) || programs[0];
+
+  useEffect(() => {
+    if (!activeProgram) return;
+    trackAnalyticsEvent(
+      'program_viewed',
+      {
+        program_id: activeProgram.id,
+        program_name: activeProgram.titleEn,
+        language: lang,
+      },
+      { dedupeKey: `program_viewed:${activeProgram.id}` },
+    );
+  }, [activeProgram?.id, activeProgram?.titleEn, lang]);
 
   if (!activeProgram) return null;
 
@@ -137,6 +151,12 @@ export function ProgramsSection() {
                 href={buildServiceEnquiryUrl(activeProgram.titleEn, settings.whatsappNumber)}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() =>
+                  trackAnalyticsEvent('whatsapp_click', {
+                    location: 'programs_section',
+                    program_id: activeProgram.id,
+                  })
+                }
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-[#103D32]/20 hover:bg-[#F0F8F3] text-[#103D32] btn-type text-sm transition-colors"
               >
                 <WhatsAppIcon colored className="w-4 h-4" />

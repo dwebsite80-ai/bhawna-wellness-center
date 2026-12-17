@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Search } from 'lucide-react';
 import { useWellness } from '../context/WellnessContext';
 import { buildProductEnquiryUrl } from '../utils/whatsapp';
+import { trackAnalyticsEvent } from '../utils/analytics';
 import { SafeImage } from './SafeImage';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
@@ -128,6 +129,12 @@ export function ProductsSection({ showFilters = false }: ProductsSectionProps) {
                       href={buildProductEnquiryUrl(prod.nameEn, settings.whatsappNumber)}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={() =>
+                        trackAnalyticsEvent('whatsapp_click', {
+                          location: 'products_card',
+                          product_slug: prod.slug,
+                        })
+                      }
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F0F8F3] hover:bg-[#65B946]/20 text-[#103D32] text-xs font-ui font-semibold"
                     >
                       <WhatsAppIcon colored className="w-3.5 h-3.5" />

@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useWellness } from '../context/WellnessContext';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
+import { trackAnalyticsEvent } from '../utils/analytics';
 import { SafeImage } from './SafeImage';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
@@ -76,6 +77,7 @@ export function HeroSection() {
                 href={whatsappHeroUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackAnalyticsEvent('whatsapp_click', { location: 'hero_cta' })}
                 className="inline-flex items-center gap-2 px-4 py-3.5 rounded-xl text-[#075B60] hover:text-[#103D32] hover:bg-[#65B946]/15 font-ui font-semibold text-[15px] transition-colors whitespace-nowrap"
               >
                 <WhatsAppIcon colored className="w-4 h-4" />
@@ -86,16 +88,22 @@ export function HeroSection() {
 
           {/* Right Authentic Center Photograph Frame */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.98 }}
+            initial={false}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.5, delay: 0.08 }}
             className="lg:col-span-6 relative flex items-stretch"
           >
             <div className="relative w-full rounded-[28px] overflow-hidden shadow-2xl border border-[#103D32]/10 bg-[#103D32] aspect-[4/3] lg:aspect-auto lg:min-h-[430px]">
               <SafeImage
                 src={settings.heroImage}
-                alt="Bhawna Wellness Center Saharsa community members during a morning nutrition session"
+                alt={
+                  lang === 'hi'
+                    ? 'भावना वेलनेस सेंटर, शिवपुरी ढाला, सहरसा में सुबह के पोषण सत्र में समुदाय के सदस्य'
+                    : 'Bhawna Wellness Center Saharsa community members during a morning nutrition session'
+                }
                 loading="eager"
+                fetchPriority="high"
+                decoding="async"
+                sizes="(max-width: 1024px) 100vw, 50vw"
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#103D32]/85 via-[#103D32]/15 to-transparent" />

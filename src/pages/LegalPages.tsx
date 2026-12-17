@@ -9,10 +9,7 @@ export function PrivacyPolicyPage() {
 
   return (
     <>
-      <SeoHead
-        title="Privacy Policy – Bhawna Wellness Center Saharsa"
-        description="Privacy policy explaining how Bhawna Wellness Center collects, uses, and protects visitor consultation details."
-      />
+      <SeoHead />
       <PageHeaderBanner
         title={t.footer.privacy}
         subtitle={lang === 'hi' ? settings.hindiName : settings.businessName}
@@ -61,10 +58,7 @@ export function TermsPage() {
 
   return (
     <>
-      <SeoHead
-        title="Terms & Conditions – Bhawna Wellness Center Saharsa"
-        description="Terms and conditions for using Bhawna Wellness Center website and consultation scheduling."
-      />
+      <SeoHead />
       <PageHeaderBanner
         title={t.footer.terms}
         subtitle={lang === 'hi' ? settings.hindiName : settings.businessName}
@@ -109,10 +103,7 @@ export function HealthDisclaimerPage() {
 
   return (
     <>
-      <SeoHead
-        title="Health Disclaimer – Bhawna Wellness Center Saharsa"
-        description="Important health and wellness disclaimer regarding nutrition guidance, checkups, and calculators at Bhawna Wellness Center."
-      />
+      <SeoHead />
       <PageHeaderBanner
         title={t.footer.disclaimer}
         subtitle={lang === 'hi' ? settings.hindiName : settings.businessName}

@@ -12,6 +12,7 @@ import {
 import { useWellness } from '../context/WellnessContext';
 import { buildWhatsAppUrl, formatTelHref } from '../utils/whatsapp';
 import { normalizeIndianMobile } from '../utils/validation';
+import { trackAnalyticsEvent } from '../utils/analytics';
 import { SafeImage } from './SafeImage';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
@@ -122,6 +123,14 @@ export function ContactSection() {
         }
         return;
       }
+      trackAnalyticsEvent(
+        'enquiry_completed',
+        {
+          subject_category: subject.trim().slice(0, 40) || 'General Enquiry',
+          language: lang,
+        },
+        { dedupeKey: `enquiry_completed:${idempotencyKeyRef.current}` },
+      );
       setSent(true);
       setName('');
       setPhone('');
@@ -182,12 +191,14 @@ export function ContactSection() {
                   <div className="flex flex-wrap gap-x-5 gap-y-1 font-display font-bold text-base text-[#103D32] tabular-nums">
                     <a
                       href={formatTelHref(settings.primaryPhone)}
+                      onClick={() => trackAnalyticsEvent('phone_click', { location: 'contact_primary' })}
                       className="hover:text-[#008C76]"
                     >
                       {settings.primaryPhone}
                     </a>
                     <a
                       href={formatTelHref(settings.secondaryPhone)}
+                      onClick={() => trackAnalyticsEvent('phone_click', { location: 'contact_secondary' })}
                       className="hover:text-[#008C76]"
                     >
                       {settings.secondaryPhone}
@@ -220,6 +231,7 @@ export function ContactSection() {
                   href={settings.googleMapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackAnalyticsEvent('directions_click', { location: 'contact_card' })}
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#103D32] hover:bg-[#075B60] text-white btn-type text-sm transition-colors"
                 >
                   <span>{t.actions.getDirections}</span>
@@ -229,6 +241,7 @@ export function ContactSection() {
                   href={whatsappDirect}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackAnalyticsEvent('whatsapp_click', { location: 'contact_card' })}
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#008C76] hover:bg-[#075B60] text-white btn-type text-sm transition-colors"
                 >
                   <WhatsAppIcon className="w-4 h-4 text-white" />
@@ -241,7 +254,11 @@ export function ContactSection() {
             <div className="rounded-3xl overflow-hidden border border-[#103D32]/10 aspect-[4/3]">
               <SafeImage
                 src={settings.heroImage}
-                alt="Inside Bhawna Wellness Center at Shivpuri Dhala, Saharsa"
+                alt={
+                  lang === 'hi'
+                    ? 'शिवपुरी ढाला, सहरसा स्थित भावना वेलनेस सेंटर का आंतरिक दृश्य'
+                    : 'Inside Bhawna Wellness Center at Shivpuri Dhala, Saharsa'
+                }
                 className="w-full h-full object-cover"
               />
             </div>
@@ -376,6 +393,7 @@ export function ContactSection() {
                 href={whatsappDirect}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackAnalyticsEvent('whatsapp_click', { location: 'contact_form' })}
                 className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl border border-[#103D32]/20 hover:bg-white text-[#103D32] btn-type text-sm transition-colors"
               >
                 <WhatsAppIcon colored className="w-4 h-4" />

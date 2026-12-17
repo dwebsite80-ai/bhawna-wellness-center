@@ -18,8 +18,10 @@ import {
 import {
   getTodayIstIso,
   isValidIsoCalendarDate,
+  normalizeEmailAddress,
   normalizeIndianMobile,
 } from '../utils/validation';
+import { trackAnalyticsEvent } from '../utils/analytics';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
 interface BookingFormWidgetProps {
@@ -53,12 +55,24 @@ export function BookingFormWidget({ defaultService }: BookingFormWidgetProps) {
   const [service, setService] = useState(resolvedDefaultService);
   const [preferredDate, setPreferredDate] = useState(todayIso);
   const [preferredTime, setPreferredTime] = useState('Morning Session (6:30 AM – 7:45 AM)');
+  const [customerEmail, setCustomerEmail] = useState('');
   const [message, setMessage] = useState('');
   const [consent, setConsent] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const submitLockRef = useRef(false);
+  const startedTrackedRef = useRef(false);
   const idempotencyKeyRef = useRef<string>(createSubmissionKey());
+
+  const trackBookingStartedOnce = () => {
+    if (startedTrackedRef.current) return;
+    startedTrackedRef.current = true;
+    trackAnalyticsEvent(
+      'booking_started',
+      { service_name: service, language: lang },
+      { dedupeKey: `booking_started:${service}` },
+    );
+  };
   const [errorMsg, setErrorMsg] = useState('');
   const [submittedRecord, setSubmittedRecord] = useState<{
     id: string;
@@ -81,7 +95,7 @@ export function BookingFormWidget({ defaultService }: BookingFormWidgetProps) {
   // Regenerate idempotency key when customer alters request details
   useEffect(() => {
     idempotencyKeyRef.current = createSubmissionKey();
-  }, [fullName, mobileNumber, service, preferredDate, preferredTime, message]);
+  }, [fullName, mobileNumber, customerEmail, service, preferredDate, preferredTime, message]);
 
   const knownServiceTitles = useMemo(
     () => new Set([...services.map((s) => s.titleEn), TRIAL_PACK_OPTION]),
@@ -127,6 +141,10 @@ export function BookingFormWidget({ defaultService }: BookingFormWidgetProps) {
     }
     if (!normalizeIndianMobile(mobileNumber)) {
       setErrorMsg(t.booking.errorInvalidPhone);
+      return false;
+    }
+    if (customerEmail.trim() && !normalizeEmailAddress(customerEmail)) {
+      setErrorMsg(t.booking.errorInvalidEmail);
       return false;
     }
     if (!isValidIsoCalendarDate(preferredDate) || preferredDate < todayIso) {
@@ -180,6 +198,8 @@ export function BookingFormWidget({ defaultService }: BookingFormWidgetProps) {
         body: JSON.stringify({
           fullName: fullName.trim(),
           mobileNumber: mobileNumber.trim(),
+          ...(customerEmail.trim() ? { customerEmail: customerEmail.trim() } : {}),
+          preferredLang: lang,
           service: service.trim(),
           preferredDate,
           preferredTime,
@@ -209,6 +229,15 @@ export function BookingFormWidget({ defaultService }: BookingFormWidgetProps) {
         status: data.appointment.status || 'Pending',
         stored: true,
       });
+      trackAnalyticsEvent(
+        'booking_completed',
+        {
+          service_name: service.trim(),
+          preferred_time_slot: preferredTime,
+          language: lang,
+        },
+        { dedupeKey: `booking_completed:${data.appointment.id}` },
+      );
     } catch {
       setErrorMsg(
         lang === 'hi'
@@ -227,6 +256,7 @@ export function BookingFormWidget({ defaultService }: BookingFormWidgetProps) {
     setErrorMsg('');
     setFullName('');
     setMobileNumber('');
+    setCustomerEmail('');
     setMessage('');
     setConsent(false);
     setPreferredDate(todayIso);
@@ -273,7 +303,9 @@ export function BookingFormWidget({ defaultService }: BookingFormWidgetProps) {
               required
               maxLength={100}
               value={fullName}
+              onFocus={trackBookingStartedOnce}
               onChange={(e) => {
+                trackBookingStartedOnce();
                 setFullName(e.target.value);
                 if (errorMsg) setErrorMsg('');
               }}
@@ -363,6 +395,24 @@ export function BookingFormWidget({ defaultService }: BookingFormWidgetProps) {
                 Evening Session (5:30 PM – 7:00 PM)
               </option>
             </select>
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-ui font-medium text-[#52665D] mb-1.5">
+              {t.booking.customerEmail}
+            </label>
+            <input
+              type="email"
+              maxLength={254}
+              value={customerEmail}
+              onChange={(e) => {
+                setCustomerEmail(e.target.value);
+                if (errorMsg) setErrorMsg('');
+              }}
+              placeholder={lang === 'hi' ? 'name@example.com (वैकल्पिक)' : 'name@example.com (optional)'}
+              className="w-full px-4 py-3 rounded-xl bg-[#F9FCFA] border border-[#103D32]/15 text-sm focus:outline-2 focus:outline-[#008C76]"
+            />
+            <p className="text-[11px] text-[#52665D] mt-1">{t.booking.emailHint}</p>
           </div>
 
           <div className="sm:col-span-2">
@@ -465,6 +515,12 @@ export function BookingFormWidget({ defaultService }: BookingFormWidgetProps) {
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() =>
+              trackAnalyticsEvent('whatsapp_click', {
+                location: 'booking_widget',
+                service_name: service,
+              })
+            }
             className="flex items-center justify-center gap-2 w-full py-3.5 rounded-xl bg-white hover:bg-[#F0F8F3] text-[#103D32] btn-type text-sm font-bold transition-colors shadow-sm"
           >
             <WhatsAppIcon colored className="w-5 h-5" />

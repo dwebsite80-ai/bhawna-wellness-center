@@ -66,3 +66,39 @@ export function escapeCsvCell(value: unknown): string {
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
+export function normalizeEmailAddress(input: unknown): string | null {
+  if (typeof input !== 'string') return null;
+  const trimmed = input.replace(/[\r\n\u0000-\u001F\u007F]/g, '').trim().toLowerCase();
+  if (!trimmed || trimmed.length > 254) return null;
+  if (!/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(trimmed)) {
+    return null;
+  }
+  return trimmed;
+}
+
+export function maskPhoneNumber(phone: string): string {
+  const digits = phone.replace(/\D/g, '');
+  if (digits.length < 4) return '******';
+  return `+91 ••••••${digits.slice(-4)}`;
+}
+
+export function maskEmailAddress(email: string): string {
+  const at = email.indexOf('@');
+  if (at <= 1) return email ? '***' : '';
+  const local = email.slice(0, at);
+  const domain = email.slice(at + 1);
+  const visible = local.slice(0, 2);
+  return `${visible}***@${domain}`;
+}
+
+export function escapeHtml(input: unknown): string {
+  const raw = input === null || input === undefined ? '' : String(input);
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+

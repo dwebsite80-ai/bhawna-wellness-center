@@ -165,6 +165,8 @@ export const TRANSLATIONS = {
 			preferredService: "Preferred Service",
 			preferredDate: "Preferred Date",
 			preferredTime: "Preferred Session / Time",
+			customerEmail: "Email Address (Optional)",
+			emailHint: "Optional: receive a bilingual confirmation copy via email.",
 			message: "Optional Message or Goal",
 			consent: "I consent to Bhawna Wellness Center using my contact details solely to coordinate my consultation request.",
 			submitBtn: "Submit Consultation Request",
@@ -174,6 +176,7 @@ export const TRANSLATIONS = {
 			whatsappPreviewTitle: "Review Your WhatsApp Enquiry Message",
 			whatsappPreviewHint: "Clicking below opens WhatsApp in a new tab with your message pre-filled. Please tap Send in WhatsApp.",
 			errorInvalidPhone: "Please enter a valid 10-digit Indian mobile number.",
+			errorInvalidEmail: "Please enter a valid email address or leave it blank.",
 			errorRequired: "Please complete all required fields and accept the privacy consent.",
 			errorDate: "Please choose today or a future date."
 		},
@@ -355,6 +358,8 @@ export const TRANSLATIONS = {
 			preferredService: "पसंदीदा सेवा",
 			preferredDate: "पसंदीदा तारीख",
 			preferredTime: "पसंदीदा सत्र / समय",
+			customerEmail: "ईमेल पता (वैकल्पिक)",
+			emailHint: "वैकल्पिक: ईमेल द्वारा द्विभाषी पुष्टि प्रति प्राप्त करने के लिए।",
 			message: "संदेश या स्वास्थ्य लक्ष्य (वैकल्पिक)",
 			consent: "मैं सहमत हूँ कि भावना वेलनेस सेंटर केवल मेरे परामर्श अनुरोध के समन्वय के लिए मेरे संपर्क विवरण का उपयोग करे।",
 			submitBtn: "परामर्श अनुरोध भेजें",
@@ -364,6 +369,7 @@ export const TRANSLATIONS = {
 			whatsappPreviewTitle: "व्हाट्सएप संदेश की समीक्षा करें",
 			whatsappPreviewHint: "नीचे क्लिक करने पर आपका संदेश तैयार होकर नए टैब में व्हाट्सएप खुलेगा। कृपया व्हाट्सएप में Send दबाएं।",
 			errorInvalidPhone: "कृपया एक मान्य 10 अंकों का भारतीय मोबाइल नंबर दर्ज करें।",
+			errorInvalidEmail: "कृपया मान्य ईमेल पता दर्ज करें या इसे खाली छोड़ें।",
 			errorRequired: "कृपया सभी आवश्यक फ़ील्ड भरें और सहमति स्वीकार करें।",
 			errorDate: "कृपया आज या आने वाली कोई तारीख चुनें।"
 		},

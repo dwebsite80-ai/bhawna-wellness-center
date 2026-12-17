@@ -12,7 +12,11 @@ function BeforeAfterSlider({ item, lang }: { item: TransformationItem; lang: 'en
       <div className="relative aspect-[4/3] select-none overflow-hidden bg-[#103D32]">
         <SafeImage
           src={item.afterImage}
-          alt={`${item.customerName} after wellness journey`}
+          alt={
+            lang === 'hi'
+              ? `${item.customerName} की वेलनेस यात्रा के बाद की तस्वीर`
+              : `${item.customerName} after wellness journey`
+          }
           className="w-full h-full object-cover"
         />
         <div
@@ -21,7 +25,11 @@ function BeforeAfterSlider({ item, lang }: { item: TransformationItem; lang: 'en
         >
           <SafeImage
             src={item.beforeImage}
-            alt={`${item.customerName} before wellness journey`}
+            alt={
+              lang === 'hi'
+                ? `${item.customerName} की वेलनेस यात्रा से पहले की तस्वीर`
+                : `${item.customerName} before wellness journey`
+            }
             className="w-full h-full object-cover"
           />
         </div>
