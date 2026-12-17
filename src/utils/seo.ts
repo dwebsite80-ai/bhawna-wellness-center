@@ -304,6 +304,8 @@ export function isTemporaryPreviewHost(hostnameOrUrl: string): boolean {
     host === '127.0.0.1' ||
     host === '0.0.0.0' ||
     host.endsWith('.run.app') ||
+    host.endsWith('.vercel.app') ||
+    host === 'vercel.app' ||
     host.endsWith('.localhost') ||
     host.endsWith('.local')
   ) {

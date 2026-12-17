@@ -4,7 +4,6 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
-import { createServer as createViteServer } from 'vite';
 import { INITIAL_SITE_DATA } from './src/data/seedContent';
 import {
   escapeCsvCell,
@@ -109,7 +108,10 @@ export function getRequestOriginSafe(req: Request): string {
   const configuredAppUrl = process.env.APP_URL?.trim();
   const forwardedHostRaw = req.get('x-forwarded-host') || req.get('host') || '';
   const forwardedHost = forwardedHostRaw.split(',')[0].trim();
-  const forwardedProtoRaw = req.get('x-forwarded-proto') || req.protocol || 'http';
+  const forwardedProtoRaw =
+    req.get('x-forwarded-proto') ||
+    req.protocol ||
+    (forwardedHost.endsWith('.vercel.app') ? 'https' : 'http');
   const forwardedProto = forwardedProtoRaw.split(',')[0].trim() === 'https' ? 'https' : 'http';
 
   if (forwardedHost && /^[a-z0-9.-]+(:\d{1,5})?$/i.test(forwardedHost)) {
@@ -423,24 +425,42 @@ export function createApiApp(options: CreateAppOptions = {}) {
     return adminClient ? createSupabaseRepository(adminClient) : null;
   }
 
-  function ensureDirs() {
-    if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
-    if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+  const isVercelEnv = Boolean(process.env.VERCEL);
+  const isServerlessReadOnly =
+    Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) && !options.storePath;
+
+  function createDefaultPersistedStore(): PersistedStore {
+    return {
+      siteData: structuredClone(INITIAL_SITE_DATA),
+      appointments: [],
+      enquiries: [],
+      notifications: [],
+      notificationSettings: { ...DEFAULT_NOTIFICATION_SETTINGS },
+      deliveryLogs: [],
+      seoSettings: structuredClone(DEFAULT_SEO_SETTINGS),
+    };
+  }
+
+  function ensureDirs(): boolean {
+    try {
+      if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
+      if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   function loadStore(): PersistedStore {
-    ensureDirs();
     if (!fs.existsSync(storePath)) {
-      const initial: PersistedStore = {
-        siteData: structuredClone(INITIAL_SITE_DATA),
-        appointments: [],
-        enquiries: [],
-        notifications: [],
-        notificationSettings: { ...DEFAULT_NOTIFICATION_SETTINGS },
-        deliveryLogs: [],
-        seoSettings: structuredClone(DEFAULT_SEO_SETTINGS),
-      };
-      fs.writeFileSync(storePath, JSON.stringify(initial, null, 2), 'utf8');
+      const initial = createDefaultPersistedStore();
+      if (!isServerlessReadOnly && ensureDirs()) {
+        try {
+          fs.writeFileSync(storePath, JSON.stringify(initial, null, 2), 'utf8');
+        } catch {
+          // Read-only filesystem (e.g. serverless): return clean in-memory snapshot
+        }
+      }
       return initial;
     }
     try {
@@ -463,22 +483,24 @@ export function createApiApp(options: CreateAppOptions = {}) {
           : structuredClone(DEFAULT_SEO_SETTINGS),
       };
     } catch {
-      const fallback: PersistedStore = {
-        siteData: structuredClone(INITIAL_SITE_DATA),
-        appointments: [],
-        enquiries: [],
-        notifications: [],
-        notificationSettings: { ...DEFAULT_NOTIFICATION_SETTINGS },
-        deliveryLogs: [],
-        seoSettings: structuredClone(DEFAULT_SEO_SETTINGS),
-      };
-      fs.writeFileSync(storePath, JSON.stringify(fallback, null, 2), 'utf8');
+      const fallback = createDefaultPersistedStore();
+      if (!isServerlessReadOnly && ensureDirs()) {
+        try {
+          fs.writeFileSync(storePath, JSON.stringify(fallback, null, 2), 'utf8');
+        } catch {
+          // Read-only filesystem fallback
+        }
+      }
       return fallback;
     }
   }
 
   function saveStore(store: PersistedStore) {
-    ensureDirs();
+    if (isServerlessReadOnly || !ensureDirs()) {
+      throw new Error(
+        'Local file storage is unavailable in read-only serverless mode. Configure Supabase environment variables.',
+      );
+    }
     const tmpPath = `${storePath}.tmp`;
     const sanitizedStore: PersistedStore = {
       siteData: store.siteData,
@@ -672,7 +694,7 @@ export function createApiApp(options: CreateAppOptions = {}) {
   >();
   const inFlightSubmissions = new Set<string>();
 
-  const cleanupTimer = setInterval(() => {
+  function pruneInMemoryRegistries() {
     const nowMs = Date.now();
     const nowSec = Math.floor(nowMs / 1000);
     for (const [key, bucket] of rateBuckets.entries()) {
@@ -684,11 +706,18 @@ export function createApiApp(options: CreateAppOptions = {}) {
     for (const [key, entry] of recentSubmissions.entries()) {
       if (entry.expiresAt <= nowMs) recentSubmissions.delete(key);
     }
-  }, 5 * 60 * 1000);
-  cleanupTimer.unref();
+  }
+
+  if (!isVercelEnv) {
+    const cleanupTimer = setInterval(pruneInMemoryRegistries, 5 * 60 * 1000);
+    cleanupTimer.unref();
+  }
 
   function checkRateLimit(key: string, maxRequests: number, windowMs: number): boolean {
     const now = Date.now();
+    if (rateBuckets.size > 1000 || recentSubmissions.size > 500 || revokedTokens.size > 500) {
+      pruneInMemoryRegistries();
+    }
     if (rateBuckets.size > 10000) {
       for (const [k, b] of rateBuckets.entries()) {
         if (b.resetAt <= now) rateBuckets.delete(k);
@@ -1198,7 +1227,9 @@ export function createApiApp(options: CreateAppOptions = {}) {
     next();
   });
 
-  app.use(createCompressionMiddleware(1024));
+  if (!isVercelEnv) {
+    app.use(createCompressionMiddleware(1024));
+  }
   app.use(express.json({ limit: '6mb' }));
 
   // Serve fallback local uploads and static public assets with browser caching
@@ -1457,6 +1488,14 @@ export function createApiApp(options: CreateAppOptions = {}) {
         }
       }
 
+      if (isServerlessReadOnly) {
+        res.status(503).json({
+          error:
+            'Database service is not configured for this deployment. Please configure Supabase environment variables.',
+        });
+        return;
+      }
+
       const store = loadStore();
       const record: AppointmentRecord = {
         id: `apt-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
@@ -1612,6 +1651,14 @@ export function createApiApp(options: CreateAppOptions = {}) {
           });
           return;
         }
+      }
+
+      if (isServerlessReadOnly) {
+        res.status(503).json({
+          error:
+            'Database service is not configured for this deployment. Please configure Supabase environment variables.',
+        });
+        return;
       }
 
       const store = loadStore();
@@ -2058,6 +2105,13 @@ export function createApiApp(options: CreateAppOptions = {}) {
         });
         return;
       }
+    }
+
+    if (isServerlessReadOnly) {
+      res.status(503).json({
+        error: 'Supabase is required to persist site content in serverless deployment.',
+      });
+      return;
     }
 
     const store = loadStore();
@@ -2748,7 +2802,12 @@ export function createApiApp(options: CreateAppOptions = {}) {
       }
     }
 
-    ensureDirs();
+    if (isServerlessReadOnly || !ensureDirs()) {
+      res.status(503).json({
+        error: 'Supabase Storage is required for media uploads in serverless deployment.',
+      });
+      return;
+    }
     const resolvedPath = path.resolve(uploadsDir, fileName);
     if (!resolvedPath.startsWith(uploadsDir + path.sep)) {
       res.status(400).json({ error: 'Invalid upload path.' });
@@ -2835,6 +2894,12 @@ export function createApiApp(options: CreateAppOptions = {}) {
     }
   });
 
+  // Catch unmatched /api/* routes with clean JSON 404 before SPA fallback or error middleware
+  app.use('/api', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
   // Safe error handler for malformed JSON / unexpected API errors
   app.use('/api', (err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof SyntaxError) {
@@ -2855,6 +2920,7 @@ async function startServer() {
 
   const isProd = process.env.NODE_ENV === 'production';
   if (!isProd) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'custom',
@@ -2948,6 +3014,6 @@ async function startServer() {
   });
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+if (!process.env.VERCEL && process.argv[1] && path.resolve(process.argv[1]) === __filename) {
   startServer();
 }
